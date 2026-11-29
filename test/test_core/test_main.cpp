@@ -139,6 +139,15 @@ void countdown_boundaries() {
   TEST_ASSERT_EQUAL_STRING("S1'", countdown(a, 40000).c_str());
   a.provenance = Provenance::Unknown;
   TEST_ASSERT_EQUAL_STRING("?0'", countdown(a, 99999).c_str());
+  a.provenance = Provenance::Realtime;
+  a.arrivalAt = 119LL * 60000;
+  TEST_ASSERT_EQUAL_STRING("119'", countdown(a, 0).c_str());
+  a.arrivalAt += 59999;
+  TEST_ASSERT_EQUAL_STRING("119'", countdown(a, 0).c_str());
+  a.arrivalAt = 120LL * 60000;
+  TEST_ASSERT_EQUAL_STRING("\xe2\x80\x94", countdown(a, 0).c_str());
+  a.provenance = Provenance::Scheduled;
+  TEST_ASSERT_EQUAL_STRING("\xe2\x80\x94", countdown(a, 0).c_str());
 }
 void freshness_boundary_and_monotonic_guard() {
   auto snapshot = sample();
@@ -1092,7 +1101,7 @@ void scheduled_marker_fitting_and_parser_provenance() {
   TEST_ASSERT_EQUAL_STRING("2' 7'", arrivalText(group, 1000, 22).c_str());
   TEST_ASSERT_EQUAL_STRING("5'", arrivalText(group, 121000, 22).c_str());
   group.arrivals = {{1000000000LL * 60000 + 1000, Provenance::Scheduled, {}, {}}};
-  TEST_ASSERT_EQUAL_STRING("99+'", arrivalText(group, 1000, 30).c_str());
+  TEST_ASSERT_EQUAL_STRING("\xe2\x80\x94", arrivalText(group, 1000, 30).c_str());
 }
 void preview_deadlines_supersession_and_disconnect() {
   transit::BrightnessPreview preview;

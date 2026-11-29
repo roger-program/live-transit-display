@@ -3,6 +3,10 @@
 #include <utility>
 
 namespace transit {
+namespace {
+constexpr int64_t MaxDisplayedCountdownMinutes = 119;
+}
+
 const char *requestMessage(RequestError error) {
   switch (error) {
   case RequestError::NoConfig:
@@ -30,12 +34,15 @@ std::string countdown(const Arrival &arrival, int64_t now, bool showScheduledMar
   const int64_t remaining = arrival.arrivalAt - now;
   if (remaining <= 0)
     return {};
+  const int64_t minutes = remaining / 60000;
+  if (minutes > MaxDisplayedCountdownMinutes)
+    return "\xe2\x80\x94"; // em dash: predictions beyond the displayable range
   std::string prefix;
   if (showScheduledMarker && arrival.provenance == Provenance::Scheduled)
     prefix = "S";
   else if (arrival.provenance == Provenance::Unknown)
     prefix = "?";
-  return prefix + (std::to_string(remaining / 60000) + "'");
+  return prefix + (std::to_string(minutes) + "'");
 }
 void applySnapshot(Snapshot &current, Snapshot next) {
   if (next.hasFeed && next.error == RequestError::None)

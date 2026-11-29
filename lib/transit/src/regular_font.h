@@ -32,13 +32,16 @@ inline constexpr transit::Glyph PunctuationC2[] = {
     {'.', {0, 0, 0, 0, 1}},
     {'/', {1, 1, 2, 4, 4}},
 };
-// C2 alone recognizes the requested U+2019 apostrophe before the existing
-// firmware uppercase/accent folding. No other Unicode punctuation is aliased.
+// Map typographic apostrophes and em dashes to supported C2 punctuation before
+// the existing firmware uppercase/accent folding.
 inline std::string c2Text(const std::string &text) {
   std::string mapped;
   for (size_t i = 0; i < text.size();) {
     if (text.compare(i, 3, "\xe2\x80\x99") == 0) {
       mapped += '\'';
+      i += 3;
+    } else if (text.compare(i, 3, "\xe2\x80\x94") == 0) {
+      mapped += '-';
       i += 3;
     } else
       mapped += text[i++];
