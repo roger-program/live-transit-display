@@ -7,11 +7,12 @@ v1 remains unchanged. Firmware defaults older or missing values to `standard`
 and caches the selected value with the existing configuration record.
 
 `two-arrivals` renders the stop's current line group with a transparent route
-badge outlined in the route colour; the line text uses that same colour. It also
-shows the stop name, destination and two countdown tiles. The badge keeps its
-existing pixel bounds and dynamic width. It keeps the existing stop/group
-pagination cadence. Long countdown labels are reduced to fit their tiles; normal
-labels render at double pixel size. The standard renderer remains the default.
+badge outlined in the route colour and white line text. Its two arrival tile
+backgrounds are `#181818`. It also shows the stop name and destination. The badge
+keeps its existing pixel bounds and dynamic width. It keeps the existing
+stop/group pagination cadence. Long countdown labels are reduced to fit their
+tiles; normal labels render at double pixel size. The standard renderer remains
+the default.
 
 Validation: feed TypeScript check and focused device configuration tests (7/7)
 passed; `renderer.cpp` passes a host `g++ -fsyntax-only` check. The latest

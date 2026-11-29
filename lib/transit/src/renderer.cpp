@@ -227,7 +227,7 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
     frame.rect(1, 2, 1, 7, color);
     frame.rect(badgeWidth, 2, 1, 7, color);
     typography::drawC2(frame, line, 1 + (badgeWidth - typography::c2Width(line)) / 2, 3,
-                       color, 1, 1 + badgeWidth);
+                       White, 1, 1 + badgeWidth);
     nameLeft = badgeWidth + 3;
   }
   const std::string name = stop.nameKnown ? stop.name : stop.mode + ":" + stop.id;
@@ -245,7 +245,7 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
   constexpr int tileY = 19, tileHeight = 12, tileWidth = 30;
   constexpr int tileX[] = {1, 33};
   for (int x : tileX)
-    frame.rect(x, tileY, tileWidth, tileHeight, 0x142629);
+    frame.rect(x, tileY, tileWidth, tileHeight, 0x181818);
   std::vector<std::string> times;
   if (group)
     for (const auto &arrival : group->arrivals) {
