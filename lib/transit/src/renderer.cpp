@@ -261,8 +261,6 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
     times.push_back({CountdownPlaceholder, false});
   for (size_t i = 0; i < 2; ++i) {
     const int x = tileX[i];
-    if (i < times.size() && times[i].scheduled)
-      drawScheduledX(frame, x + (tileWidth - 3) / 2, tileY - 3, 0, frame.width());
     if (i < times.size() && times[i].text != CountdownPlaceholder)
       drawLargeC2(frame, times[i].text, x, tileY, tileWidth, tileHeight,
                   i == 0 ? Green : White);
@@ -272,6 +270,8 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
       typography::drawC2(frame, label, x + (tileWidth - textWidth) / 2, tileY + 4, Grey,
                          x, x + tileWidth);
     }
+    if (i < times.size() && times[i].scheduled)
+      drawScheduledX(frame, x + tileWidth - 4, tileY + 1, x, x + tileWidth);
   }
 }
 

@@ -1079,13 +1079,15 @@ void scheduled_markers_follow_arrivals_for_every_operator() {
         for (size_t scheduledIndex = 0; scheduledIndex < 2; ++scheduledIndex) {
           Stop tileStop = stop;
           tileStop.groups[0].arrivals = {
-              {121000, scheduledIndex == 0 ? Provenance::Scheduled : Provenance::Realtime, {}, {}},
-              {421000, scheduledIndex == 1 ? Provenance::Scheduled : Provenance::Realtime, {}, {}}};
+              {scheduledIndex == 0 ? 119LL * 60000 + 1000 : 121000,
+               scheduledIndex == 0 ? Provenance::Scheduled : Provenance::Realtime, {}, {}},
+              {scheduledIndex == 1 ? 119LL * 60000 + 1000 : 421000,
+               scheduledIndex == 1 ? Provenance::Scheduled : Provenance::Realtime, {}, {}}};
           View tileView;
           tileView.stops = {tileStop};
           Framebuffer tileFrame(64, 32);
           twoArrivalRenderer.render(tileFrame, tileView, 1000, 0);
-          const int markerX = (scheduledIndex == 0 ? 1 : 33) + 13;
+          const int markerX = (scheduledIndex == 0 ? 1 : 33) + 26;
           unsigned amber = 0;
           for (int y = 0; y < 32; ++y)
             for (int x = 0; x < 64; ++x)
@@ -1094,8 +1096,8 @@ void scheduled_markers_follow_arrivals_for_every_operator() {
           TEST_ASSERT_EQUAL_UINT(5, amber);
           for (int y = 0; y < 3; ++y)
             for (int x = 0; x < 3; ++x)
-              TEST_ASSERT_EQUAL_HEX32(x == y || x + y == 2 ? 0xffaa00 : 0,
-                                      tileFrame.pixel(markerX + x, 16 + y));
+              if (x == y || x + y == 2)
+                TEST_ASSERT_EQUAL_HEX32(0xffaa00, tileFrame.pixel(markerX + x, 20 + y));
         }
         Stop unknownStop = stop;
         unknownStop.groups[0].arrivals = {{121000, Provenance::Unknown, {}, {}},
