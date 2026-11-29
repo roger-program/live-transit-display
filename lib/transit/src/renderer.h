@@ -1,5 +1,6 @@
 #pragma once
 #include "framebuffer.h"
+#include "display_layout.h"
 #include "state.h"
 
 namespace transit {
@@ -27,8 +28,10 @@ public:
 class ArrivalRenderer final : public Renderer {
   std::string destinationKey_;
   uint64_t destinationStartedAt_ = 0;
+  DisplayLayout layout_ = DisplayLayout::Standard;
 
 public:
+  void setLayout(DisplayLayout layout) { layout_ = layout; }
   void render(Framebuffer &frame, const View &view, int64_t now, uint64_t elapsed) override;
 };
 enum class Diagnostic { Red, Green, Blue, Pixels, Rows, Columns, Text, Brightness };

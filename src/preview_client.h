@@ -12,6 +12,7 @@ public:
   void available(bool value) { available_.store(value); }
   void clockReady(bool value) { clockReady_.store(value); }
   uint8_t brightness(uint64_t now, uint8_t baseline, bool recovery = false);
+  transit::DisplayLayout layout();
   void presented(uint64_t now);
 
 private:

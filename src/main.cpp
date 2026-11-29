@@ -239,6 +239,7 @@ void loop() {
         APP_MODE == 2 ? snapshot.feed.generatedAt + static_cast<int64_t>(tick - animationStart)
                       : utcMs();
     const auto view = transit::viewAt(snapshot, now, tick, APP_MODE == 2 || clockValid());
+    renderer.setLayout(APP_MODE == 0 ? preview.layout() : transit::DisplayLayout::Standard);
     renderer.render(frame, view, now, tick - animationStart);
   }
   if (APP_MODE == 0)

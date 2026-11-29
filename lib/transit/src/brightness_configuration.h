@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include "display_layout.h"
 
 namespace transit {
 inline constexpr size_t MaxBrightnessRecordBytes = 4096;
@@ -13,6 +14,7 @@ struct BrightnessChange {
 struct BrightnessSettings {
   uint64_t revision = 0;
   uint8_t maximumRaw = 36;
+  DisplayLayout layout = DisplayLayout::Standard;
   bool configured = false, automatic = false;
   uint8_t level = 0;
   std::array<BrightnessChange, 5> entries{};

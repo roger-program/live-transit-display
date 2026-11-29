@@ -41,6 +41,14 @@ uint8_t PreviewClient::brightness(uint64_t now, uint8_t baseline, bool recovery)
   xSemaphoreGive(mutex_);
   return applying_.raw;
 }
+transit::DisplayLayout PreviewClient::layout() {
+  if (!mutex_)
+    return transit::DisplayLayout::Standard;
+  xSemaphoreTake(mutex_, portMAX_DELAY);
+  const auto layout = settings_.layout;
+  xSemaphoreGive(mutex_);
+  return layout;
+}
 void PreviewClient::presented(uint64_t now) {
   if (!mutex_ || !applying_.valid)
     return;

@@ -167,6 +167,111 @@ void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t no
   }
 }
 
+void drawLargeC2(Framebuffer &frame, const std::string &text, int boxX, int boxY, int boxWidth,
+                 int boxHeight, Color color) {
+  constexpr int scale = 2;
+  const auto label = typography::c2Text(text);
+  int minX = INT_MAX, minY = INT_MAX, maxX = -1, maxY = -1;
+  int sourceX = 0;
+  for (char character : label) {
+    if (character == ' ') {
+      sourceX += 3;
+      continue;
+    }
+    const auto &glyph = typography::c2Glyph(character);
+    const int columns = typography::c2Columns(character);
+    for (int y = 0; y < 5; ++y)
+      for (int x = 0; x < columns; ++x)
+        if (glyph.rows[y] & (1 << (columns - 1 - x))) {
+          minX = std::min(minX, sourceX + x);
+          minY = std::min(minY, y);
+          maxX = std::max(maxX, sourceX + x);
+          maxY = std::max(maxY, y);
+        }
+    sourceX += columns + 1;
+  }
+  if (maxX < minX || maxY < minY)
+    return;
+  const int originX = boxX + (boxWidth - (maxX - minX + 1) * scale) / 2 - minX * scale;
+  const int originY = boxY + (boxHeight - (maxY - minY + 1) * scale) / 2 - minY * scale;
+  sourceX = 0;
+  for (char character : label) {
+    if (character == ' ') {
+      sourceX += 3;
+      continue;
+    }
+    const auto &glyph = typography::c2Glyph(character);
+    const int columns = typography::c2Columns(character);
+    for (int y = 0; y < 5; ++y)
+      for (int x = 0; x < columns; ++x)
+        if (glyph.rows[y] & (1 << (columns - 1 - x)))
+          frame.rect(originX + (sourceX + x) * scale, originY + y * scale, scale, scale, color);
+    sourceX += columns + 1;
+  }
+}
+
+void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, int64_t now,
+                        uint64_t stopTime, uint64_t destinationTime) {
+  const auto &stop = view.stops[page.stopIndex];
+  const Group *group = page.groupCount ? &stop.groups[page.groupStart] : nullptr;
+  int nameLeft = 1;
+  if (group) {
+    const std::string line = group->line.empty() ? "?" : group->line;
+    const int badgeWidth = std::min(17, std::max(13, typography::c2Width(line) + 4));
+    const Color color = lineColor(group->lineColor, stop.mode);
+    frame.rect(1, 1, badgeWidth, 9, color);
+    const Color ink = !group->lineTextColor.empty()
+                          ? static_cast<Color>(std::strtoul(group->lineTextColor.c_str() + 1,
+                                                            nullptr, 16))
+                      : (((color >> 16) & 255) * 299 + ((color >> 8) & 255) * 587 +
+                         (color & 255) * 114) > 150000
+                          ? 0
+                          : 0xffffff;
+    typography::drawC2(frame, line, 1 + (badgeWidth - typography::c2Width(line)) / 2, 3, ink,
+                       1, 1 + badgeWidth);
+    nameLeft = badgeWidth + 3;
+  }
+  const std::string name = stop.nameKnown ? stop.name : stop.mode + ":" + stop.id;
+  typography::drawC2(frame, name, nameLeft, 3, White, nameLeft, frame.width() - 1,
+                     overflowOffset(typography::c2Width(name), frame.width() - 1 - nameLeft,
+                                    stopTime));
+  if (group) {
+    const std::string destination = typography::c2Text(group->destination);
+    typography::drawC2(frame, destination, 1, 11, White, 1, frame.width() - 1,
+                       overflowOffset(typography::c2Width(destination), frame.width() - 2,
+                                      group->destination.find('\n') != std::string::npos
+                                          ? destinationTime
+                                          : stopTime));
+  }
+  constexpr int tileY = 19, tileHeight = 12, tileWidth = 30;
+  constexpr int tileX[] = {1, 33};
+  for (int x : tileX)
+    frame.rect(x, tileY, tileWidth, tileHeight, 0x142629);
+  std::vector<std::string> times;
+  if (group)
+    for (const auto &arrival : group->arrivals) {
+      const auto value = countdown(arrival, now);
+      if (!value.empty()) {
+        times.push_back(value);
+        if (times.size() == 2)
+          break;
+      }
+    }
+  if (times.empty())
+    times.push_back("NO PRED");
+  for (size_t i = 0; i < 2; ++i) {
+    const int x = tileX[i];
+    if (i < times.size() && times[i] != "NO PRED")
+      drawLargeC2(frame, times[i], x, tileY, tileWidth, tileHeight, i == 0 ? Green : White);
+    else {
+      const std::string label = i < times.size() ? times[i] : "--";
+      const int textWidth = typography::c2Width(label);
+      typography::drawC2(frame, label, x + (tileWidth - textWidth) / 2, tileY + 4, Grey,
+                         x, x + tileWidth);
+    }
+  }
+}
+
 } // namespace
 
 std::vector<std::string> destinationLines(const std::string &text, int available) {
@@ -320,6 +425,10 @@ void ArrivalRenderer::render(Framebuffer &frame, const View &view, int64_t now, 
     destinationStartedAt_ = elapsed;
   }
   const uint64_t destinationTime = (elapsed - destinationStartedAt_) % PageDurationMs;
+  if (layout_ == DisplayLayout::TwoArrivals) {
+    drawTwoArrivalPage(frame, view, page, now, stopTime, destinationTime);
+    return;
+  }
   int shift =
       pages.size() <= 1 || time < 3000 ? 0 : static_cast<int>((time - 3000) * frame.width() / 300);
   const bool sameStop = page.stopIndex == next.stopIndex;
