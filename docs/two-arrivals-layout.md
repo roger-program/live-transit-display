@@ -13,5 +13,7 @@ labels render at double pixel size. The standard renderer remains the default.
 
 Validation: feed TypeScript check passed; focused device configuration tests
 passed (7/7); `renderer.cpp` passed a host `g++ -fsyntax-only` check. PlatformIO
-was not available, so the ESP32 firmware build was not verified. No Worker
-deployment, firmware flash or physical panel validation was performed.
+was not available, so the ESP32 firmware build was not verified. User reports
+Worker version `1bfa7540-6b95-4c8a-9980-15228178c27a` deployed on 2026-11-29;
+no independent smoke/browser check, firmware flash or physical panel validation
+has been recorded.
