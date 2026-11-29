@@ -169,7 +169,6 @@ void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t no
 
 void drawLargeC2(Framebuffer &frame, const std::string &text, int boxX, int boxY, int boxWidth,
                  int boxHeight, Color color) {
-  constexpr int scale = 2;
   const auto label = typography::c2Text(text);
   int minX = INT_MAX, minY = INT_MAX, maxX = -1, maxY = -1;
   int sourceX = 0;
@@ -191,6 +190,10 @@ void drawLargeC2(Framebuffer &frame, const std::string &text, int boxX, int boxY
     sourceX += columns + 1;
   }
   if (maxX < minX || maxY < minY)
+    return;
+  const int scale = std::min(2, std::min(boxWidth / (maxX - minX + 1),
+                                        boxHeight / (maxY - minY + 1)));
+  if (scale < 1)
     return;
   const int originX = boxX + (boxWidth - (maxX - minX + 1) * scale) / 2 - minX * scale;
   const int originY = boxY + (boxHeight - (maxY - minY + 1) * scale) / 2 - minY * scale;
