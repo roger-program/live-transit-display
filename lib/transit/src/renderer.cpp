@@ -222,16 +222,12 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
     const std::string line = group->line.empty() ? "?" : group->line;
     const int badgeWidth = std::min(17, std::max(13, typography::c2Width(line) + 4));
     const Color color = lineColor(group->lineColor, stop.mode);
-    frame.rect(1, 1, badgeWidth, 9, color);
-    const Color ink = !group->lineTextColor.empty()
-                          ? static_cast<Color>(std::strtoul(group->lineTextColor.c_str() + 1,
-                                                            nullptr, 16))
-                      : (((color >> 16) & 255) * 299 + ((color >> 8) & 255) * 587 +
-                         (color & 255) * 114) > 150000
-                          ? 0
-                          : 0xffffff;
-    typography::drawC2(frame, line, 1 + (badgeWidth - typography::c2Width(line)) / 2, 3, ink,
-                       1, 1 + badgeWidth);
+    frame.rect(1, 1, badgeWidth, 1, color);
+    frame.rect(1, 9, badgeWidth, 1, color);
+    frame.rect(1, 2, 1, 7, color);
+    frame.rect(badgeWidth, 2, 1, 7, color);
+    typography::drawC2(frame, line, 1 + (badgeWidth - typography::c2Width(line)) / 2, 3,
+                       color, 1, 1 + badgeWidth);
     nameLeft = badgeWidth + 3;
   }
   const std::string name = stop.nameKnown ? stop.name : stop.mode + ":" + stop.id;

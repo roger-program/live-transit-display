@@ -6,14 +6,17 @@ device control response carries that choice alongside brightness settings. Feed
 v1 remains unchanged. Firmware defaults older or missing values to `standard`
 and caches the selected value with the existing configuration record.
 
-`two-arrivals` renders the stop's current line group with its route-colour badge,
-stop name, destination and two countdown tiles. It keeps the existing stop/group
+`two-arrivals` renders the stop's current line group with a transparent route
+badge outlined in the route colour; the line text uses that same colour. It also
+shows the stop name, destination and two countdown tiles. The badge keeps its
+existing pixel bounds and dynamic width. It keeps the existing stop/group
 pagination cadence. Long countdown labels are reduced to fit their tiles; normal
 labels render at double pixel size. The standard renderer remains the default.
 
-Validation: feed TypeScript check passed; focused device configuration tests
-passed (7/7); `renderer.cpp` passed a host `g++ -fsyntax-only` check. PlatformIO
-was not available, so the ESP32 firmware build was not verified. User reports
-Worker version `1bfa7540-6b95-4c8a-9980-15228178c27a` deployed on 2026-11-29;
-no independent smoke/browser check, firmware flash or physical panel validation
-has been recorded.
+Validation: feed TypeScript check and focused device configuration tests (7/7)
+passed; `renderer.cpp` passes a host `g++ -fsyntax-only` check. The latest
+PlatformIO build attempt was blocked by sandbox permissions writing
+`~/.platformio/platforms.lock`; rebuild in the user's terminal. User reports
+Worker version `1bfa7540-6b95-4c8a-9980-15228178c27a` deployed and the preceding
+firmware flashed/restarted. The new outline/text treatment has not yet been
+flashed or visually checked on the panel.
