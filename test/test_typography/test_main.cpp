@@ -142,8 +142,6 @@ void complete_alphabet_and_remaining_character_audit() {
   TEST_ASSERT_TRUE(typography::c2Missing("012345678901").empty());
   TEST_ASSERT_EQUAL_STRING(",:!+?", typography::c2Missing("-.'/,:!+?").c_str());
   TEST_ASSERT_EQUAL_STRING("?", typography::c2Missing("🚇—").c_str());
-  TEST_ASSERT_EQUAL_STRING("-", typography::c2Text("—").c_str());
-  TEST_ASSERT_TRUE(typography::c2Supports("—"));
   TEST_ASSERT_TRUE(typography::c2Supports("Gràcia Ç ü Ñ"));
   std::string covered;
   for (unsigned sample = typography::AlphabetSample; sample < typography::DestinationSample;

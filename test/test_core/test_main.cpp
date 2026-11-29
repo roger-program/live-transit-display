@@ -145,9 +145,11 @@ void countdown_boundaries() {
   a.arrivalAt += 59999;
   TEST_ASSERT_EQUAL_STRING("119'", countdown(a, 0).c_str());
   a.arrivalAt = 120LL * 60000;
-  TEST_ASSERT_EQUAL_STRING("\xe2\x80\x94", countdown(a, 0).c_str());
+  TEST_ASSERT_EQUAL_STRING(CountdownPlaceholder, countdown(a, 0).c_str());
   a.provenance = Provenance::Scheduled;
-  TEST_ASSERT_EQUAL_STRING("\xe2\x80\x94", countdown(a, 0).c_str());
+  TEST_ASSERT_EQUAL_STRING(CountdownPlaceholder, countdown(a, 0).c_str());
+  a.provenance = Provenance::Unknown;
+  TEST_ASSERT_EQUAL_STRING(CountdownPlaceholder, countdown(a, 0).c_str());
 }
 void freshness_boundary_and_monotonic_guard() {
   auto snapshot = sample();
@@ -1070,6 +1072,80 @@ void scheduled_markers_follow_arrivals_for_every_operator() {
           for (int x = 0; x < width; ++x)
             TEST_ASSERT_NOT_EQUAL(0xffaa00, actual.pixel(x, y));
       }
+
+      if (height == 32) {
+        ArrivalRenderer twoArrivalRenderer;
+        twoArrivalRenderer.setLayout(DisplayLayout::TwoArrivals);
+        for (size_t scheduledIndex = 0; scheduledIndex < 2; ++scheduledIndex) {
+          Stop tileStop = stop;
+          tileStop.groups[0].arrivals = {
+              {121000, scheduledIndex == 0 ? Provenance::Scheduled : Provenance::Realtime, {}, {}},
+              {421000, scheduledIndex == 1 ? Provenance::Scheduled : Provenance::Realtime, {}, {}}};
+          View tileView;
+          tileView.stops = {tileStop};
+          Framebuffer tileFrame(64, 32);
+          twoArrivalRenderer.render(tileFrame, tileView, 1000, 0);
+          const int markerX = (scheduledIndex == 0 ? 1 : 33) + 13;
+          unsigned amber = 0;
+          for (int y = 0; y < 32; ++y)
+            for (int x = 0; x < 64; ++x)
+              if (tileFrame.pixel(x, y) == 0xffaa00)
+                ++amber;
+          TEST_ASSERT_EQUAL_UINT(5, amber);
+          for (int y = 0; y < 3; ++y)
+            for (int x = 0; x < 3; ++x)
+              TEST_ASSERT_EQUAL_HEX32(x == y || x + y == 2 ? 0xffaa00 : 0,
+                                      tileFrame.pixel(markerX + x, 16 + y));
+        }
+        Stop unknownStop = stop;
+        unknownStop.groups[0].arrivals = {{121000, Provenance::Unknown, {}, {}},
+                                          {421000, Provenance::Realtime, {}, {}}};
+        View unknownView;
+        unknownView.stops = {unknownStop};
+        Framebuffer unknownFrame(64, 32);
+        twoArrivalRenderer.render(unknownFrame, unknownView, 1000, 0);
+        for (int y = 0; y < 32; ++y)
+          for (int x = 0; x < 64; ++x)
+            TEST_ASSERT_NOT_EQUAL(0xffaa00, unknownFrame.pixel(x, y));
+      }
+    }
+  }
+}
+void missing_arrivals_use_shared_placeholder() {
+  const std::vector<StopStatus> statuses = {StopStatus::Ok, StopStatus::Empty, StopStatus::Partial,
+                                            StopStatus::Scheduled, StopStatus::Stale,
+                                            StopStatus::Unavailable, StopStatus::Unknown,
+                                            StopStatus::UpstreamError};
+  for (const auto layout : {DisplayLayout::Standard, DisplayLayout::TwoArrivals}) {
+    ArrivalRenderer renderer;
+    renderer.setLayout(layout);
+    for (const auto status : statuses) {
+      Stop stop;
+      stop.mode = "metro";
+      stop.name = "TEST";
+      stop.nameKnown = true;
+      stop.status = status;
+      View view;
+      view.stops = {stop};
+      Framebuffer actual(64, 32), expected(64, 32);
+      renderer.render(actual, view, 0, 0);
+      for (int y = 0; y < 10; ++y)
+        for (int x = 0; x < 64; ++x)
+          expected.pixel(x, y, actual.pixel(x, y));
+      if (layout == DisplayLayout::Standard) {
+        typography::drawC2(expected, CountdownPlaceholder, 2, 16, 0xaaff66, 1, 63);
+      } else {
+        expected.rect(1, 19, 30, 12, 0x181818);
+        expected.rect(33, 19, 30, 12, 0x181818);
+        for (const int x : {1, 33}) {
+          const int width = typography::c2Width(CountdownPlaceholder);
+          typography::drawC2(expected, CountdownPlaceholder, x + (30 - width) / 2, 23,
+                             0x777777, x, x + 30);
+        }
+      }
+      for (int y = 0; y < 32; ++y)
+        for (int x = 0; x < 64; ++x)
+          TEST_ASSERT_EQUAL_HEX32(expected.pixel(x, y), actual.pixel(x, y));
     }
   }
 }
@@ -1101,7 +1177,9 @@ void scheduled_marker_fitting_and_parser_provenance() {
   TEST_ASSERT_EQUAL_STRING("2' 7'", arrivalText(group, 1000, 22).c_str());
   TEST_ASSERT_EQUAL_STRING("5'", arrivalText(group, 121000, 22).c_str());
   group.arrivals = {{1000000000LL * 60000 + 1000, Provenance::Scheduled, {}, {}}};
-  TEST_ASSERT_EQUAL_STRING("\xe2\x80\x94", arrivalText(group, 1000, 30).c_str());
+  TEST_ASSERT_EQUAL_STRING(CountdownPlaceholder, arrivalText(group, 1000, 30).c_str());
+  group.arrivals.clear();
+  TEST_ASSERT_EQUAL_STRING(CountdownPlaceholder, arrivalText(group, 1000, 30).c_str());
 }
 void preview_deadlines_supersession_and_disconnect() {
   transit::BrightnessPreview preview;
@@ -1263,6 +1341,7 @@ int main() {
   RUN_TEST(preview_deadlines_supersession_and_disconnect);
   RUN_TEST(preview_parser_is_bounded_and_transactional);
   RUN_TEST(scheduled_markers_follow_arrivals_for_every_operator);
+  RUN_TEST(missing_arrivals_use_shared_placeholder);
   RUN_TEST(scheduled_marker_fitting_and_parser_provenance);
   RUN_TEST(optional_operator_presentation);
   RUN_TEST(generic_operator_symbol_and_fallback);

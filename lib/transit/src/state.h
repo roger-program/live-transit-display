@@ -4,6 +4,7 @@
 namespace transit {
 constexpr int64_t StaleAfterMs = 120000;
 constexpr int64_t FutureToleranceMs = 5000;
+constexpr char CountdownPlaceholder[] = "--";
 enum class RequestError {
   None,
   NoConfig,

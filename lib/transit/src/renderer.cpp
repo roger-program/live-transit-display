@@ -19,13 +19,6 @@ const uint8_t *glyph(char character) {
       return item.rows;
   return Font[0].rows;
 }
-const char *stopMessage(StopStatus status) {
-  if (status == StopStatus::Stale)
-    return "STALE";
-  if (status == StopStatus::Ok || status == StopStatus::Empty || status == StopStatus::Partial)
-    return "NO PRED";
-  return "UNAVAIL";
-}
 Color lineColor(const std::string &color, const std::string &mode) {
   if (!color.empty())
     return static_cast<Color>(std::strtoul(color.c_str() + 1, nullptr, 16));
@@ -50,6 +43,14 @@ struct ArrivalLabel {
   bool scheduled;
   int width;
 };
+void drawScheduledX(Framebuffer &frame, int x, int y, int clipLeft, int clipRight) {
+  for (int row = 0; row < 3; ++row)
+    for (int col = 0; col < 3; ++col) {
+      const int px = x + col;
+      if ((row == col || row + col == 2) && px >= clipLeft && px < clipRight)
+        frame.pixel(px, y + row, 0xffaa00);
+    }
+}
 // Fit each countdown together with its own provenance marker. Four blank pixels
 // between labels preserve the existing C2 space geometry for realtime arrivals.
 std::vector<ArrivalLabel> arrivalLabels(const Group &group, int64_t now, int available) {
@@ -81,9 +82,10 @@ std::vector<ArrivalLabel> arrivalLabels(const Group &group, int64_t now, int ava
     return itemWidth <= available ? std::vector<ArrivalLabel>{{text, scheduled, itemWidth}}
                                   : std::vector<ArrivalLabel>{};
   }
-  const int emptyWidth = typography::c2Width("NO PRED");
-  return emptyWidth <= available ? std::vector<ArrivalLabel>{{"NO PRED", false, emptyWidth}}
-                                 : std::vector<ArrivalLabel>{};
+  const int emptyWidth = typography::c2Width(CountdownPlaceholder);
+  return emptyWidth <= available
+             ? std::vector<ArrivalLabel>{{CountdownPlaceholder, false, emptyWidth}}
+             : std::vector<ArrivalLabel>{};
 }
 void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t now,
               uint64_t pageTime, uint64_t stopTime, uint64_t destinationTime, int offset,
@@ -118,7 +120,7 @@ void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t no
   if (!content)
     return;
   if (!page.groupCount) {
-    typography::drawC2(frame, stopMessage(stop.status), 2 + offset, 16, Green, 1,
+    typography::drawC2(frame, CountdownPlaceholder, 2 + offset, 16, Green, 1,
                        frame.width() - 1);
     return;
   }
@@ -143,12 +145,7 @@ void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t no
       int textLeft = arrivalLeft + offset;
       if (label.scheduled) {
         // Bitmap X belongs only to this scheduled arrival, including mixed rows.
-        for (int row = 0; row < 3; ++row)
-          for (int col = 0; col < 3; ++col) {
-            const int px = textLeft + col;
-            if ((row == col || row + col == 2) && px >= clipLeft && px < clipRight)
-              frame.pixel(px, y + 1 + row, 0xffaa00);
-          }
+        drawScheduledX(frame, textLeft, y + 1, clipLeft, clipRight);
         textLeft += 4;
       }
       typography::drawC2(frame, label.text, textLeft, y, Green, clipLeft, clipRight);
@@ -246,24 +243,31 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
   constexpr int tileX[] = {1, 33};
   for (int x : tileX)
     frame.rect(x, tileY, tileWidth, tileHeight, 0x181818);
-  std::vector<std::string> times;
+  struct TileArrival {
+    std::string text;
+    bool scheduled;
+  };
+  std::vector<TileArrival> times;
   if (group)
     for (const auto &arrival : group->arrivals) {
-      const auto value = countdown(arrival, now);
+      const auto value = countdown(arrival, now, false);
       if (!value.empty()) {
-        times.push_back(value);
+        times.push_back({value, arrival.provenance == Provenance::Scheduled});
         if (times.size() == 2)
           break;
       }
     }
   if (times.empty())
-    times.push_back("NO PRED");
+    times.push_back({CountdownPlaceholder, false});
   for (size_t i = 0; i < 2; ++i) {
     const int x = tileX[i];
-    if (i < times.size() && times[i] != "NO PRED")
-      drawLargeC2(frame, times[i], x, tileY, tileWidth, tileHeight, i == 0 ? Green : White);
+    if (i < times.size() && times[i].scheduled)
+      drawScheduledX(frame, x + (tileWidth - 3) / 2, tileY - 3, 0, frame.width());
+    if (i < times.size() && times[i].text != CountdownPlaceholder)
+      drawLargeC2(frame, times[i].text, x, tileY, tileWidth, tileHeight,
+                  i == 0 ? Green : White);
     else {
-      const std::string label = i < times.size() ? times[i] : "--";
+      const std::string label = i < times.size() ? times[i].text : CountdownPlaceholder;
       const int textWidth = typography::c2Width(label);
       typography::drawC2(frame, label, x + (tileWidth - textWidth) / 2, tileY + 4, Grey,
                          x, x + tileWidth);

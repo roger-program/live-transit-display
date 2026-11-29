@@ -36,7 +36,7 @@ std::string countdown(const Arrival &arrival, int64_t now, bool showScheduledMar
     return {};
   const int64_t minutes = remaining / 60000;
   if (minutes > MaxDisplayedCountdownMinutes)
-    return "\xe2\x80\x94"; // em dash: predictions beyond the displayable range
+    return CountdownPlaceholder;
   std::string prefix;
   if (showScheduledMarker && arrival.provenance == Provenance::Scheduled)
     prefix = "S";

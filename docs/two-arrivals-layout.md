@@ -14,6 +14,11 @@ stop/group pagination cadence. Long countdown labels are reduced to fit their
 tiles; normal labels render at double pixel size. The standard renderer remains
 the default.
 
+Missing or unavailable arrivals and countdowns above 119 minutes use the shared
+`--` placeholder in both layouts. Scheduled arrivals keep the standard
+per-arrival amber X; Layout 04 places it in the three-pixel gap directly above its
+tile, preserving the countdown's size and centered position.
+
 Validation: feed TypeScript check and focused device configuration tests (7/7)
 passed; `renderer.cpp` passes a host `g++ -fsyntax-only` check. The latest
 PlatformIO build attempt was blocked by sandbox permissions writing
