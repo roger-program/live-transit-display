@@ -275,6 +275,56 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
   }
 }
 
+void drawMinimalPage(Framebuffer &frame, const View &view, const Page &page, int64_t now,
+                     int offset) {
+  const auto &stop = view.stops[page.stopIndex];
+  const Group *group = page.groupCount ? &stop.groups[page.groupStart] : nullptr;
+  int badgeWidth = 0;
+  if (group) {
+    const std::string line = group->line.empty() ? "?" : group->line;
+    badgeWidth = std::min(17, std::max(13, typography::c2Width(line) + 4));
+    const Color routeColor = lineColor(group->lineColor, stop.mode);
+    frame.rect(1 + offset, 11, badgeWidth, 1, routeColor);
+    frame.rect(1 + offset, 20, badgeWidth, 1, routeColor);
+    frame.rect(1 + offset, 12, 1, 8, routeColor);
+    frame.rect(1 + badgeWidth + offset, 12, 1, 8, routeColor);
+    typography::drawC2(frame, line, 1 + (badgeWidth - typography::c2Width(line)) / 2 + offset,
+                       14, White, std::max(0, 1 + offset),
+                       std::min(frame.width(), 1 + badgeWidth + offset));
+  }
+
+  constexpr int gap = 2, firstX = 1;
+  const int timesLeft = group ? badgeWidth + 4 : firstX;
+  const int timesWidth = frame.width() - 1 - timesLeft;
+  const int slotWidth = (timesWidth - gap) / 2;
+  const int secondX = timesLeft + slotWidth + gap;
+  struct MinimalArrival {
+    std::string text;
+    bool scheduled;
+  };
+  std::vector<MinimalArrival> times;
+  if (group)
+    for (const auto &arrival : group->arrivals) {
+      const auto value = countdown(arrival, now, false);
+      if (!value.empty()) {
+        times.push_back({value, arrival.provenance == Provenance::Scheduled});
+        if (times.size() == 2)
+          break;
+      }
+    }
+  while (times.size() < 2)
+    times.push_back({CountdownPlaceholder, false});
+
+  const int positions[] = {timesLeft + offset, secondX + offset};
+  for (size_t i = 0; i < times.size(); ++i) {
+    drawLargeC2(frame, times[i].text, positions[i], 9, slotWidth, 14,
+                times[i].text == CountdownPlaceholder ? Grey : White);
+    if (times[i].scheduled)
+      drawScheduledX(frame, positions[i] + slotWidth - 4, 10,
+                     std::max(0, positions[i]), std::min(frame.width(), positions[i] + slotWidth));
+  }
+}
+
 } // namespace
 
 std::vector<std::string> destinationLines(const std::string &text, int available) {
@@ -430,6 +480,15 @@ void ArrivalRenderer::render(Framebuffer &frame, const View &view, int64_t now, 
   const uint64_t destinationTime = (elapsed - destinationStartedAt_) % PageDurationMs;
   if (layout_ == DisplayLayout::TwoArrivals) {
     drawTwoArrivalPage(frame, view, page, now, stopTime, destinationTime);
+    return;
+  }
+  if (layout_ == DisplayLayout::Minimal) {
+    int shift = pages.size() <= 1 || time < 3000
+                    ? 0
+                    : static_cast<int>((time - 3000) * frame.width() / 300);
+    drawMinimalPage(frame, view, page, now, -shift);
+    if (shift)
+      drawMinimalPage(frame, view, next, now, frame.width() - shift);
     return;
   }
   int shift =

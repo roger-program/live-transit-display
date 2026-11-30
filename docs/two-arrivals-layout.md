@@ -1,4 +1,20 @@
-# Two-arrival display layout
+# Device display layouts
+
+The account configuration labels the existing `standard` layout **Detailed**
+and `two-arrivals` **Big**. The new `minimal` layout shows the route in a
+transparent 1 px route-coloured outline with white text, followed by its next
+two countdowns. The route and countdowns share one centered row; stop and
+destination names are omitted. It uses the existing stop/group page rotation.
+Scheduled arrivals retain their amber X, overlaid at the top-right of that
+countdown. Missing or unavailable times use `--`.
+
+The Worker configuration validator, revisioned device control response and
+firmware configuration cache now accept and preserve `minimal`. Older or missing
+layout settings continue to default to `standard` (Detailed). The renderer,
+account chooser and Worker changes are local only; no test/build, Worker deploy,
+firmware flash or physical validation was performed for this addition.
+
+## Big layout
 
 Local implementation recorded 2026-11-29. The account configuration stores the
 optional layout key as `standard` or `two-arrivals`; the existing revisioned

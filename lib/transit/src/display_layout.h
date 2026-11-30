@@ -2,5 +2,5 @@
 #include <cstdint>
 
 namespace transit {
-enum class DisplayLayout : uint8_t { Standard, TwoArrivals };
+enum class DisplayLayout : uint8_t { Standard, TwoArrivals, Minimal };
 }
