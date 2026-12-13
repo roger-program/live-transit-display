@@ -43,6 +43,8 @@ bool parseBrightnessSettings(std::string_view json, BrightnessSettings &out) {
       next.layout = DisplayLayout::TwoArrivals;
     else if (layout == "minimal")
       next.layout = DisplayLayout::Minimal;
+    else if (layout == "minimal-band")
+      next.layout = DisplayLayout::MinimalBand;
     else if (layout == "minimal-outline")
       next.layout = DisplayLayout::MinimalOutline;
     else
@@ -99,6 +101,7 @@ std::string brightnessRecord(const BrightnessSettings &settings) {
   doc["configurationRevision"] = settings.revision;
   doc["maximumRaw"] = settings.maximumRaw;
   doc["layout"] = settings.layout == DisplayLayout::TwoArrivals ? "two-arrivals"
+                   : settings.layout == DisplayLayout::MinimalBand ? "minimal-band"
                    : settings.layout == DisplayLayout::MinimalOutline ? "minimal-outline"
                    : settings.layout == DisplayLayout::Minimal ? "minimal"
                                                                : "standard";

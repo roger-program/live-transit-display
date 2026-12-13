@@ -1,4 +1,6 @@
 #include "renderer.h"
+#include "band_glyphs.h"
+#include <string_view>
 #include "font.h"
 #include "operator_symbols.h"
 #include "regular_font.h"
@@ -285,6 +287,124 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
   }
 }
 
+using band::Glyph;
+
+Glyph labelGlyph(char c) {
+  if (c >= 'a' && c <= 'z')
+    c -= 'a' - 'A';
+  const std::string_view chars(band::alphabet);
+  const auto i = chars.find(c);
+  return band::labels[i == chars.npos ? chars.find('?') : i];
+}
+
+void drawMask(Framebuffer &frame, Glyph glyph, int x, int y, int width, int height, Color color) {
+  for (int j = 0; j < height; ++j)
+    for (int i = 0; i < width; ++i) {
+      const int source = (2 * i + 1) * glyph.width / (2 * width);
+      const int alpha = band::coverage[glyph.offset + j * glyph.width + source];
+      if (!alpha)
+        continue;
+      const auto channel = [=](int shift) {
+        return ((((color >> shift) & 255) * alpha + 127) / 255) << shift;
+      };
+      frame.pixel(x + i, y + j, channel(16) | channel(8) | channel(0));
+    }
+}
+
+void drawBandHeader(Framebuffer &frame, std::string_view line, int offset, Color color) {
+  if (line.empty())
+    line = "?";
+  // Keep eight pixels for the band and three clear columns after the label.
+  int scale = 100;
+  const auto width = [&](char c) { return (labelGlyph(c).width * scale + 50) / 100; };
+  int ink = 0;
+  for (int percent : {100, 87, 75, 65}) {
+    scale = percent;
+    ink = -1;
+    for (char c : line)
+      ink += width(c) + 1;
+    if (ink <= 49)
+      break;
+  }
+  int x = offset + 2;
+  for (char c : line) {
+    if (ink > 49 && x + width(c) > offset + 45) {
+      for (int i = 0; i < 3; ++i)
+        frame.pixel(x + i * 2, 10, color);
+      x += 6;
+      break;
+    }
+    drawMask(frame, labelGlyph(c), x, 2, width(c), 9, color);
+    x += width(c) + 1;
+  }
+  frame.rect(x + 2, 2, offset + 62 - (x + 2), 9, color);
+}
+
+void drawBandTime(Framebuffer &frame, std::string_view value, int center, bool scheduled) {
+  int mark = center + 10;
+  if (value == CountdownPlaceholder) {
+    for (int dx : {-8, 1})
+      frame.rect(center + dx, 22, 7, 2, Grey);
+  } else {
+    // Preserve the unknown provenance prefix without squeezing the digits.
+    if (value.front() == '?') {
+      drawMask(frame, labelGlyph('?'), center + 10, 23, 4, 7, White);
+      value.remove_prefix(1);
+    }
+    value.remove_suffix(1); // minute prime
+    if (value.size() == 3) {
+      // Only 100..119. Tighten the leading digits first, never the units.
+      int widths[3], total = 0;
+      for (int i = 0; i < 3; ++i) {
+        widths[i] = band::numbers[value[i] - '0'].width;
+        total += widths[i];
+      }
+      for (int i = 0; i < 2 && total > 24; ++i) {
+        const int trim = std::min(total - 24, widths[i] - 5);
+        widths[i] -= trim;
+        total -= trim;
+      }
+      mark = center - (total + 6) / 2;
+      for (int i = 0; i < 3; ++i) {
+        drawMask(frame, band::numbers[value[i] - '0'], mark, 16, widths[i], 14, White);
+        mark += widths[i] + 1;
+      }
+    } else {
+      mark = center - (12 * static_cast<int>(value.size()) + 4) / 2;
+      for (char digit : value) {
+        const auto g = band::numbers[digit - '0'];
+        drawMask(frame, g, mark + (12 - g.width) / 2, 16, g.width, 14, White);
+        mark += 12;
+      }
+      ++mark;
+    }
+    frame.rect(mark + 1, 16, 2, 2, White);
+    frame.rect(mark, 18, 2, 2, White);
+  }
+  if (scheduled)
+    drawScheduledX(frame, mark, 27, 0, frame.width());
+}
+
+void drawBandPage(Framebuffer &frame, const View &view, const Page &page, int64_t now, int offset) {
+  const auto &stop = view.stops[page.stopIndex];
+  int slot = 0;
+  if (page.groupCount) {
+    const auto &group = stop.groups[page.groupStart];
+    drawBandHeader(frame, group.line, offset, lineColor(group.lineColor, stop.mode));
+    for (const auto &arrival : group.arrivals) {
+      const auto value = countdown(arrival, now, false);
+      if (value.empty())
+        continue;
+      drawBandTime(frame, value, offset + 17 + 30 * slot,
+                   arrival.provenance == Provenance::Scheduled);
+      if (++slot == 2)
+        break;
+    }
+  }
+  for (; slot < 2; ++slot)
+    drawBandTime(frame, CountdownPlaceholder, offset + 17 + 30 * slot, false);
+}
+
 void drawMinimalPage(Framebuffer &frame, const View &view, const Page &page, int64_t now,
                      int offset, bool outlinedBadge) {
   const auto &stop = view.stops[page.stopIndex];
@@ -521,6 +641,11 @@ void ArrivalRenderer::render(Framebuffer &frame, const View &view, int64_t now, 
   }
   int shift =
       pages.size() <= 1 || time < 3000 ? 0 : static_cast<int>((time - 3000) * frame.width() / 300);
+  if (layout_ == DisplayLayout::MinimalBand) {
+    drawBandPage(frame, view, page, now, -shift);
+    if (shift) drawBandPage(frame, view, next, now, frame.width() - shift);
+    return;
+  }
   const bool sameStop = page.stopIndex == next.stopIndex;
   if (shift && sameStop) {
     drawPage(frame, view, page, now, time, stopTime, destinationTime, 0, true, false);

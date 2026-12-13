@@ -1,5 +1,15 @@
 # Device display layouts
 
+## Minimal Band local build — 13 December 2026
+
+The fifth layout uses `minimal-band` in account settings, device control and persisted firmware settings. Existing defaults and the four earlier layout values are unchanged. Older firmware rejects unknown layouts, so upgrade target displays before exposing the new option. No deployment or flash was performed.
+
+At 64 × 32 the route and band share one colour. The header occupies rows 2–10. Two 30-column slots share rows 16–29, with the scheduled X at rows 27–29. Three-digit labels narrow leading digits only. Long identifiers use progressively reduced widths and finally an ellipsis. Countdown filtering and the 119-minute ceiling come from the shared state logic.
+
+Original paths in `tools/band-glyphs.mjs` produce the checked-in alpha masks. No installed font files or Avenir glyph tables are shipped. To regenerate from the sibling live-transit-feed root with sharp installed, run `node ../live-transit-display/tools/band-glyphs.mjs`. From that same root on macOS, `node experiments/minimal-band/proof.mjs --firmware` compares the approved preview with the C++ renderer. Use `--firmware-preview HOST` instead to temporarily send the C++ frames.
+
+In live-transit-display, activate with `. .venv/bin/activate`, then use `pio test -e native` and `pio run -e hub75-live`. A temporary PlatformIO core copy and cached dependencies avoided sandbox lock restrictions. All 89 native tests passed. RAM 59,892 bytes, flash usage 987,437 bytes, binary 987,808 bytes. Local SHA-256 `13768f80ee0fcf2ccd20c1255feffe9c56b6c3ae10afacb8dd95572a245ad028`. The revised countdown 1 has two full-intensity columns in 119. Physical verification of this revision is pending.
+
 ## Rollout — 13 December 2026
 
 Backend commit `eb9b4b4` was deployed successfully. Firmware commit `dc7821f`

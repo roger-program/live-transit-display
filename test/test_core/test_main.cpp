@@ -1343,11 +1343,63 @@ void saved_brightness_validation_mapping_and_reboot_cache() {
                                        "\"brightness\":{\"mode\":\"manual\",\"level\":101}}",
                                        settings));
 }
+void minimal_band_keeps_units_and_marker_aligned() {
+  ArrivalRenderer renderer;
+  renderer.setLayout(DisplayLayout::MinimalBand);
+  Framebuffer frame(64, 32);
+  View view;
+  view.stops.resize(1);
+  view.stops[0].groups.resize(1);
+  auto &group = view.stops[0].groups.front();
+  group.line = "L7";
+  group.lineColor = "#AE621C";
+  group.arrivals = {{999, Provenance::Realtime, {}, {}},
+                    {1000 + 9 * 60000, Provenance::Realtime, {}, {}},
+                    {1000 + 119 * 60000, Provenance::Scheduled, {}, {}}};
+  renderer.render(frame, view, 1000, 0);
+  for (int y = 2; y <= 10; ++y) {
+    for (int x = 14; x < 17; ++x)
+      TEST_ASSERT_EQUAL(0, frame.pixel(x, y));
+    for (int x = 17; x <= 61; ++x)
+      TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(x, y));
+  }
+  for (int y = 16; y < 30; ++y)
+    for (int x = 0; x < 10; ++x)
+      TEST_ASSERT_EQUAL_HEX32(frame.pixel(10 + x, y), frame.pixel(48 + x, y));
+  for (int x : {36, 44})
+    for (int y = 21; y < 30; ++y) {
+      TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(x, y));
+      TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(x + 1, y));
+    }
+  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(59, 29));
+  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(60, 28));
+  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(59, 19));
+  group.line = "H16";
+  group.arrivals.clear();
+  renderer.render(frame, view, 1000, 0);
+  TEST_ASSERT_EQUAL_HEX32(0, frame.pixel(21, 2));
+  TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(24, 2));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(9, 22));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(39, 22));
+  group.line = "LONGIDENTIFIER123456";
+  for (int minutes = 0; minutes <= 120; ++minutes) {
+    group.arrivals = {{1001 + minutes * 60000, Provenance::Scheduled, {}, {}}};
+    renderer.render(frame, view, 1000, 0);
+    TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(54, 10));
+    for (int y = 0; y < 32; ++y) {
+      TEST_ASSERT_EQUAL(0, frame.pixel(1, y));
+      TEST_ASSERT_EQUAL(0, frame.pixel(62, y));
+    }
+  }
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(9, 22));
+}
+
 void display_layout_configuration_roundtrips() {
-  const char *names[] = {"standard", "two-arrivals", "minimal", "minimal-outline"};
+  const std::string names[] = {"standard", "two-arrivals", "minimal", "minimal-outline", "minimal-band"};
   const DisplayLayout layouts[] = {DisplayLayout::Standard, DisplayLayout::TwoArrivals,
-                                   DisplayLayout::Minimal, DisplayLayout::MinimalOutline};
-  for (size_t i = 0; i < 4; ++i) {
+                                   DisplayLayout::Minimal, DisplayLayout::MinimalOutline,
+                                   DisplayLayout::MinimalBand};
+  for (size_t i = 0; i < 5; ++i) {
     const std::string input = "{\"configurationRevision\":1,\"maximumRaw\":36,\"layout\":\"" +
                               names[i] + "\",\"brightness\":null}";
     BrightnessSettings settings;
@@ -1423,6 +1475,7 @@ int main() {
   RUN_TEST(brightness_schedule_validation_and_dst_policy);
   RUN_TEST(saved_brightness_validation_mapping_and_reboot_cache);
   RUN_TEST(display_layout_configuration_roundtrips);
+  RUN_TEST(minimal_band_keeps_units_and_marker_aligned);
   RUN_TEST(daily_brightness_schedule_madrid_dst_and_preview_restore);
   RUN_TEST(preview_thirty_second_lease_and_calibration_steps);
   RUN_TEST(preview_deadlines_supersession_and_disconnect);
