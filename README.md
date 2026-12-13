@@ -33,9 +33,10 @@ python3 -m venv .venv
 python -m pip install -r requirements-dev.txt
 make check
 make preview
+pio run -e hub75-live
 ```
 
-Initial dependency installation needs internet access; subsequent tests use fixtures and make no feed/network requests. `make check` checks formatting/generated fixtures, runs native tests and builds all five firmware variants. `make format` formats owned C++ only. Host warnings are treated as errors. Open `artifacts/preview/index.html` to inspect C++ raster frames at 64×32 and 128×64.
+PlatformIO is installed in the repository-local `.venv`; activate it with `. .venv/bin/activate` before running any `pio` command. Do not assume PlatformIO is globally installed. Initial dependency installation needs internet access; subsequent tests use fixtures and make no feed/network requests. `make check` checks formatting/generated fixtures, runs native tests and builds all five firmware variants. `make format` formats owned C++ only. Host warnings are treated as errors. Open `artifacts/preview/index.html` to inspect C++ raster frames at 64×32 and 128×64.
 
 | Environment | Behaviour |
 | --- | --- |

@@ -11,6 +11,18 @@ This repository contains Metro Display firmware, hardware integration and device
 - Check sibling access before planning tracking updates. If it is missing, unreadable or outside the writable workspace, state the limitation and report the exact pending central updates in the final handoff. If local documentation is writable, leave a concise pending-tracking note in the relevant technical work record, linking evidence; reconcile it when central access returns. Do not silently skip tracking or duplicate the four documents.
 - Never expose or commit credentials, private identity images or credential-bearing URLs. Preserve existing device-specific safety, backup and authorization procedures.
 
+## PlatformIO procedure
+
+PlatformIO is installed in this repository's local Python virtual environment; do not assume it is globally installed. Run firmware commands from `/Users/rogerpau/mamp/metro-led/live-transit-display` after activating the environment:
+
+```bash
+cd /Users/rogerpau/mamp/metro-led/live-transit-display
+. .venv/bin/activate
+pio run -e hub75-live
+```
+
+For project continuity, the central `../live-transit-feed/PROJECT_STATUS.md` is authoritative. Read it before resuming; verify current Git state, source and configuration before giving instructions. State the repository for every command, distinguish implementation/testing/deployment/flash/physical validation, and update the central status plus relevant firmware record after significant milestones. Consolidate diagnostics. On **Standby**, document current state, outstanding issues and exact next steps; on **Continue**, recover that state and resume without asking the user to reconstruct it.
+
 ## Git workflow
 
 - The user manages commits and pushes manually. Do not run `git add`, `git commit` or `git push` unless explicitly requested; never stage, commit or push automatically.
