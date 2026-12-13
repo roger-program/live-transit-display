@@ -1151,6 +1151,75 @@ void missing_arrivals_use_shared_placeholder() {
     }
   }
 }
+void minimal_layouts_keep_maximum_arrivals_large_and_badge_padding_even() {
+  struct Bounds {
+    int left = 64, top = 32, right = -1, bottom = -1;
+  };
+  const auto bounds = [](const Framebuffer &frame, Color color, int left, int top, int right,
+                         int bottom) {
+    Bounds result;
+    for (int y = top; y < bottom; ++y)
+      for (int x = left; x < right; ++x)
+        if (frame.pixel(x, y) == color) {
+          result.left = std::min(result.left, x);
+          result.top = std::min(result.top, y);
+          result.right = std::max(result.right, x);
+          result.bottom = std::max(result.bottom, y);
+        }
+    return result;
+  };
+  for (const auto layout : {DisplayLayout::Minimal, DisplayLayout::MinimalOutline}) {
+    Stop stop;
+    stop.mode = "metro";
+    Group group;
+    group.line = "L7";
+    group.lineColor = "#22AA44";
+    group.arrivals = {{119LL * 60000 + 1000, Provenance::Realtime, {}, {}},
+                      {119LL * 60000 + 1000, Provenance::Realtime, {}, {}}};
+    stop.groups = {group};
+    View view;
+    view.stops = {stop};
+    ArrivalRenderer renderer;
+    renderer.setLayout(layout);
+    Framebuffer frame(64, 32);
+    renderer.render(frame, view, 1000, 0);
+
+    const auto badgeInk = bounds(frame, 0xe8eee8, 0, 0, 64, 18);
+    const auto badgeColor = bounds(frame, 0x22aa44, 0, 0, 64, 18);
+    TEST_ASSERT_TRUE(badgeInk.right >= badgeInk.left);
+    TEST_ASSERT_EQUAL(10, badgeInk.bottom - badgeInk.top + 1);
+    const int expectedInset = layout == DisplayLayout::Minimal ? 1 : 3;
+    TEST_ASSERT_EQUAL(expectedInset, badgeInk.left - badgeColor.left);
+    TEST_ASSERT_EQUAL(expectedInset, badgeColor.right - badgeInk.right);
+    TEST_ASSERT_EQUAL(expectedInset, badgeInk.top - badgeColor.top);
+    TEST_ASSERT_EQUAL(expectedInset, badgeColor.bottom - badgeInk.bottom);
+
+    for (const int left : {1, 32}) {
+      const auto timeInk = bounds(frame, 0xe8eee8, left, 19, left + 31, 31);
+      TEST_ASSERT_TRUE(timeInk.right >= timeInk.left);
+      TEST_ASSERT_TRUE(timeInk.left >= left);
+      TEST_ASSERT_TRUE(timeInk.right < left + 31);
+      TEST_ASSERT_EQUAL(10, timeInk.bottom - timeInk.top + 1);
+      TEST_ASSERT_EQUAL(30, timeInk.right - timeInk.left + 1);
+    }
+
+    auto scheduledStop = stop;
+    scheduledStop.groups[0].arrivals[0].provenance = Provenance::Scheduled;
+    View scheduledView;
+    scheduledView.stops = {scheduledStop};
+    renderer.render(frame, scheduledView, 1000, 0);
+    unsigned amber = 0;
+    for (int y = 0; y < 32; ++y)
+      for (int x = 0; x < 64; ++x)
+        if (frame.pixel(x, y) == 0xffaa00)
+          ++amber;
+    TEST_ASSERT_EQUAL_UINT(5, amber);
+    for (int y = 0; y < 3; ++y)
+      for (int x = 0; x < 3; ++x)
+        if (x == y || x + y == 2)
+          TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(28 + x, 16 + y));
+  }
+}
 void scheduled_marker_fitting_and_parser_provenance() {
   Feed feed;
   const auto json = edited([](JsonDocument &doc) {
@@ -1274,6 +1343,21 @@ void saved_brightness_validation_mapping_and_reboot_cache() {
                                        "\"brightness\":{\"mode\":\"manual\",\"level\":101}}",
                                        settings));
 }
+void display_layout_configuration_roundtrips() {
+  const char *names[] = {"standard", "two-arrivals", "minimal", "minimal-outline"};
+  const DisplayLayout layouts[] = {DisplayLayout::Standard, DisplayLayout::TwoArrivals,
+                                   DisplayLayout::Minimal, DisplayLayout::MinimalOutline};
+  for (size_t i = 0; i < 4; ++i) {
+    const std::string input = "{\"configurationRevision\":1,\"maximumRaw\":36,\"layout\":\"" +
+                              names[i] + "\",\"brightness\":null}";
+    BrightnessSettings settings;
+    TEST_ASSERT_TRUE(parseBrightnessSettings(input, settings));
+    TEST_ASSERT_TRUE(settings.layout == layouts[i]);
+    const auto record = brightnessRecord(settings);
+    TEST_ASSERT_TRUE(record.find(std::string("\"layout\":\"") + names[i] + "\"") !=
+                     std::string::npos);
+  }
+}
 void daily_brightness_schedule_madrid_dst_and_preview_restore() {
   transit::BrightnessSettings s;
   const std::string record = "{\"configurationRevision\":9,\"maximumRaw\":36,\"brightness\":{"
@@ -1338,12 +1422,14 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(brightness_schedule_validation_and_dst_policy);
   RUN_TEST(saved_brightness_validation_mapping_and_reboot_cache);
+  RUN_TEST(display_layout_configuration_roundtrips);
   RUN_TEST(daily_brightness_schedule_madrid_dst_and_preview_restore);
   RUN_TEST(preview_thirty_second_lease_and_calibration_steps);
   RUN_TEST(preview_deadlines_supersession_and_disconnect);
   RUN_TEST(preview_parser_is_bounded_and_transactional);
   RUN_TEST(scheduled_markers_follow_arrivals_for_every_operator);
   RUN_TEST(missing_arrivals_use_shared_placeholder);
+  RUN_TEST(minimal_layouts_keep_maximum_arrivals_large_and_badge_padding_even);
   RUN_TEST(scheduled_marker_fitting_and_parser_provenance);
   RUN_TEST(optional_operator_presentation);
   RUN_TEST(generic_operator_symbol_and_fallback);

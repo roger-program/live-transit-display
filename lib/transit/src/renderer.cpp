@@ -164,10 +164,12 @@ void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t no
   }
 }
 
-void drawLargeC2(Framebuffer &frame, const std::string &text, int boxX, int boxY, int boxWidth,
-                 int boxHeight, Color color) {
-  const auto label = typography::c2Text(text);
+struct C2InkBounds {
   int minX = INT_MAX, minY = INT_MAX, maxX = -1, maxY = -1;
+};
+C2InkBounds c2InkBounds(const std::string &text) {
+  C2InkBounds bounds;
+  const auto label = typography::c2Text(text);
   int sourceX = 0;
   for (char character : label) {
     if (character == ' ') {
@@ -179,22 +181,30 @@ void drawLargeC2(Framebuffer &frame, const std::string &text, int boxX, int boxY
     for (int y = 0; y < 5; ++y)
       for (int x = 0; x < columns; ++x)
         if (glyph.rows[y] & (1 << (columns - 1 - x))) {
-          minX = std::min(minX, sourceX + x);
-          minY = std::min(minY, y);
-          maxX = std::max(maxX, sourceX + x);
-          maxY = std::max(maxY, y);
+          bounds.minX = std::min(bounds.minX, sourceX + x);
+          bounds.minY = std::min(bounds.minY, y);
+          bounds.maxX = std::max(bounds.maxX, sourceX + x);
+          bounds.maxY = std::max(bounds.maxY, y);
         }
     sourceX += columns + 1;
   }
-  if (maxX < minX || maxY < minY)
+  return bounds;
+}
+void drawLargeC2(Framebuffer &frame, const std::string &text, int boxX, int boxY, int boxWidth,
+                 int boxHeight, Color color, int maxScale = 2) {
+  const auto label = typography::c2Text(text);
+  const auto bounds = c2InkBounds(text);
+  if (bounds.maxX < bounds.minX || bounds.maxY < bounds.minY)
     return;
-  const int scale = std::min(2, std::min(boxWidth / (maxX - minX + 1),
-                                        boxHeight / (maxY - minY + 1)));
+  const int scale = std::min(maxScale, std::min(boxWidth / (bounds.maxX - bounds.minX + 1),
+                                               boxHeight / (bounds.maxY - bounds.minY + 1)));
   if (scale < 1)
     return;
-  const int originX = boxX + (boxWidth - (maxX - minX + 1) * scale) / 2 - minX * scale;
-  const int originY = boxY + (boxHeight - (maxY - minY + 1) * scale) / 2 - minY * scale;
-  sourceX = 0;
+  const int originX = boxX + (boxWidth - (bounds.maxX - bounds.minX + 1) * scale) / 2 -
+                      bounds.minX * scale;
+  const int originY = boxY + (boxHeight - (bounds.maxY - bounds.minY + 1) * scale) / 2 -
+                      bounds.minY * scale;
+  int sourceX = 0;
   for (char character : label) {
     if (character == ' ') {
       sourceX += 3;
@@ -276,28 +286,33 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
 }
 
 void drawMinimalPage(Framebuffer &frame, const View &view, const Page &page, int64_t now,
-                     int offset) {
+                     int offset, bool outlinedBadge) {
   const auto &stop = view.stops[page.stopIndex];
   const Group *group = page.groupCount ? &stop.groups[page.groupStart] : nullptr;
-  int badgeWidth = 0;
   if (group) {
     const std::string line = group->line.empty() ? "?" : group->line;
-    badgeWidth = std::min(17, std::max(13, typography::c2Width(line) + 4));
+    const auto ink = c2InkBounds(line);
+    const int inkWidth = (ink.maxX - ink.minX + 1) * 2;
+    const int inkHeight = (ink.maxY - ink.minY + 1) * 2;
+    constexpr int padding = 1, border = 2;
+    const int inset = padding + (outlinedBadge ? border : 0);
+    const int badgeWidth = inkWidth + 2 * inset;
+    const int badgeHeight = inkHeight + 2 * inset;
+    const int badgeX = (frame.width() - badgeWidth) / 2 + offset;
+    const int badgeY = outlinedBadge ? 0 : 2;
     const Color routeColor = lineColor(group->lineColor, stop.mode);
-    frame.rect(1 + offset, 11, badgeWidth, 1, routeColor);
-    frame.rect(1 + offset, 20, badgeWidth, 1, routeColor);
-    frame.rect(1 + offset, 12, 1, 8, routeColor);
-    frame.rect(1 + badgeWidth + offset, 12, 1, 8, routeColor);
-    typography::drawC2(frame, line, 1 + (badgeWidth - typography::c2Width(line)) / 2 + offset,
-                       14, White, std::max(0, 1 + offset),
-                       std::min(frame.width(), 1 + badgeWidth + offset));
+    if (outlinedBadge) {
+      frame.rect(badgeX, badgeY, badgeWidth, border, routeColor);
+      frame.rect(badgeX, badgeY + badgeHeight - border, badgeWidth, border, routeColor);
+      frame.rect(badgeX, badgeY + border, border, badgeHeight - 2 * border, routeColor);
+      frame.rect(badgeX + badgeWidth - border, badgeY + border, border,
+                 badgeHeight - 2 * border, routeColor);
+    } else
+      frame.rect(badgeX, badgeY, badgeWidth, badgeHeight, routeColor);
+    drawLargeC2(frame, line, badgeX + inset, 3, inkWidth, inkHeight, White);
   }
 
-  constexpr int gap = 2, firstX = 1;
-  const int timesLeft = group ? badgeWidth + 4 : firstX;
-  const int timesWidth = frame.width() - 1 - timesLeft;
-  const int slotWidth = (timesWidth - gap) / 2;
-  const int secondX = timesLeft + slotWidth + gap;
+  constexpr int timeY = 19, timeHeight = 12, timeX[] = {1, 32}, slotWidth = 31;
   struct MinimalArrival {
     std::string text;
     bool scheduled;
@@ -315,12 +330,16 @@ void drawMinimalPage(Framebuffer &frame, const View &view, const Page &page, int
   while (times.size() < 2)
     times.push_back({CountdownPlaceholder, false});
 
-  const int positions[] = {timesLeft + offset, secondX + offset};
+  int maxScale = 2;
+  for (const auto &time : times)
+    if (typography::c2Width(time.text) * 2 > slotWidth)
+      maxScale = 1;
+  const int positions[] = {timeX[0] + offset, timeX[1] + offset};
   for (size_t i = 0; i < times.size(); ++i) {
-    drawLargeC2(frame, times[i].text, positions[i], 9, slotWidth, 14,
-                times[i].text == CountdownPlaceholder ? Grey : White);
+    drawLargeC2(frame, times[i].text, positions[i], timeY, slotWidth, timeHeight,
+                times[i].text == CountdownPlaceholder ? Grey : White, maxScale);
     if (times[i].scheduled)
-      drawScheduledX(frame, positions[i] + slotWidth - 4, 10,
+      drawScheduledX(frame, positions[i] + slotWidth - 4, timeY - 3,
                      std::max(0, positions[i]), std::min(frame.width(), positions[i] + slotWidth));
   }
 }
@@ -486,9 +505,18 @@ void ArrivalRenderer::render(Framebuffer &frame, const View &view, int64_t now, 
     int shift = pages.size() <= 1 || time < 3000
                     ? 0
                     : static_cast<int>((time - 3000) * frame.width() / 300);
-    drawMinimalPage(frame, view, page, now, -shift);
+    drawMinimalPage(frame, view, page, now, -shift, false);
     if (shift)
-      drawMinimalPage(frame, view, next, now, frame.width() - shift);
+      drawMinimalPage(frame, view, next, now, frame.width() - shift, false);
+    return;
+  }
+  if (layout_ == DisplayLayout::MinimalOutline) {
+    int shift = pages.size() <= 1 || time < 3000
+                    ? 0
+                    : static_cast<int>((time - 3000) * frame.width() / 300);
+    drawMinimalPage(frame, view, page, now, -shift, true);
+    if (shift)
+      drawMinimalPage(frame, view, next, now, frame.width() - shift, true);
     return;
   }
   int shift =

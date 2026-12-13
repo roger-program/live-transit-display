@@ -1,18 +1,23 @@
 # Device display layouts
 
 The account configuration labels the existing `standard` layout **Detailed**
-and `two-arrivals` **Big**. The new `minimal` layout shows the route in a
-transparent 1 px route-coloured outline with white text, followed by its next
-two countdowns. The route and countdowns share one centered row; stop and
-destination names are omitted. It uses the existing stop/group page rotation.
-Scheduled arrivals retain their amber X, overlaid at the top-right of that
-countdown. Missing or unavailable times use `--`.
+and `two-arrivals` **Big**. Minimal is available with either a filled route-colour
+badge (`minimal`) or a transparent badge with a 2 px route-colour outline
+(`minimal-outline`). Both use the same large C2 font for the route and countdowns,
+with a one-pixel inset from the visible route glyph on every side. The badge sits
+above two equal-width arrival fields; each `119′` countdown fits at 2× size. Stop
+and destination names are omitted. Both variants use the existing stop/group page
+rotation and retain scheduled-arrival X markers above the corresponding time.
+Missing or unavailable times use `--`.
 
 The Worker configuration validator, revisioned device control response and
-firmware configuration cache now accept and preserve `minimal`. Older or missing
-layout settings continue to default to `standard` (Detailed). The renderer,
-account chooser and Worker changes are local only; no test/build, Worker deploy,
-firmware flash or physical validation was performed for this addition.
+firmware configuration cache now accept and preserve both Minimal keys. Older or
+missing layout settings continue to default to `standard` (Detailed). The focused
+feed configuration tests passed (5/5); TypeScript and formatting checks passed.
+A host C++ pixel check confirmed both 119′ values fit at 2×, equal visible-glyph
+padding in both badge treatments, and the scheduled X position. PlatformIO native
+tests could not start because sandbox access to `~/.platformio/platforms.lock` was
+denied. No deployment, firmware flash or physical validation has occurred.
 
 ## Big layout
 
