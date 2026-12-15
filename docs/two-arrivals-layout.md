@@ -1,5 +1,13 @@
 # Device display layouts
 
+## Geist Sans — standby 14 December 2026
+
+Supersedes the 13 December custom glyph generator. Local SemiBold 600 masks preserve two full-intensity columns on the 1 and identical 11-column 9s in 9 and 119. Weight and physical appearance await review. No flash or deploy.
+
+From live-transit-display on macOS, regenerate with `swift tools/band-glyphs.swift > lib/transit/src/band_glyphs.h`. [Geist variable font](https://raw.githubusercontent.com/google/fonts/main/ofl/geist/Geist%5Bwght%5D.ttf) and [licence](https://raw.githubusercontent.com/google/fonts/main/ofl/geist/OFL.txt) retrieved for this build are in tools/geist. Retain the copyright and SIL OFL notice with distribution. Only coverage tables go into the renderer.
+
+Regeneration matched. After activating the repository virtual environment, native tests passed 89/89 and hub75-live built using the temporary core at /tmp/bandpio.2O2u. RAM 59,892 bytes, flash usage 987,869 bytes, binary 988,240 bytes. SHA-256 `8ac946bb479abf78818427b15ba0aa7287fcfbd0081e1687e6cac80effb8dd9b`. Next, use the temporary firmware preview in the sibling feed experiment before any rollout.
+
 ## Minimal Band local build — 13 December 2026
 
 The fifth layout uses `minimal-band` in account settings, device control and persisted firmware settings. Existing defaults and the four earlier layout values are unchanged. Older firmware rejects unknown layouts, so upgrade target displays before exposing the new option. No deployment or flash was performed.

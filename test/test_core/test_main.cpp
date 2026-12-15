@@ -1358,15 +1358,15 @@ void minimal_band_keeps_units_and_marker_aligned() {
                     {1000 + 119 * 60000, Provenance::Scheduled, {}, {}}};
   renderer.render(frame, view, 1000, 0);
   for (int y = 2; y <= 10; ++y) {
-    for (int x = 14; x < 17; ++x)
+    for (int x = 16; x < 19; ++x)
       TEST_ASSERT_EQUAL(0, frame.pixel(x, y));
-    for (int x = 17; x <= 61; ++x)
+    for (int x = 19; x <= 61; ++x)
       TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(x, y));
   }
   for (int y = 16; y < 30; ++y)
-    for (int x = 0; x < 10; ++x)
-      TEST_ASSERT_EQUAL_HEX32(frame.pixel(10 + x, y), frame.pixel(48 + x, y));
-  for (int x : {36, 44})
+    for (int x = 0; x < 11; ++x)
+      TEST_ASSERT_EQUAL_HEX32(frame.pixel(9 + x, y), frame.pixel(47 + x, y));
+  for (int x : {37, 44})
     for (int y = 21; y < 30; ++y) {
       TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(x, y));
       TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(x + 1, y));
@@ -1377,8 +1377,8 @@ void minimal_band_keeps_units_and_marker_aligned() {
   group.line = "H16";
   group.arrivals.clear();
   renderer.render(frame, view, 1000, 0);
-  TEST_ASSERT_EQUAL_HEX32(0, frame.pixel(21, 2));
-  TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(24, 2));
+  TEST_ASSERT_EQUAL_HEX32(0, frame.pixel(22, 2));
+  TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(25, 2));
   TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(9, 22));
   TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(39, 22));
   group.line = "LONGIDENTIFIER123456";
