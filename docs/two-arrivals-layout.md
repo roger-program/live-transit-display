@@ -1,8 +1,18 @@
 # Device display layouts
 
+## Combined live rollout — 29 December 2026
+
+Built the normal `hub75-live` target from clean `9f0477f` (feature commits `605e875` and `b64e113`) using the repository virtual environment and a temporary copy of the PlatformIO packages. Native tests passed 92/92. The 988,704-byte prototype-0.1.0 image has SHA-256 `323cd6f07250c57b72d86d7c7373b18ba6925312a11bce0c8159edfd7511c5af`. The image checksum and embedded validation hash passed.
+
+Roger ran the guarded flasher in Mac Terminal because sandbox serial access was denied. Device A on `/dev/cu.usbmodem3101` matched the expected USB identity, ESP32-S3, 32 MB flash, partition table and device-auth image. Two fresh 4 MiB factory backups matched. The previous 982,448-byte image matched the retained December 13 digest `a6dd45634e45f578c6adbbf11cd23c0d47e1597f35f65decf2e34cd11b3fd74b`. Esptool verified the application-only write at `0x10000` with flash settings preserved.
+
+At 20:37:26 Madrid the complete 4 MiB readback matched the candidate, erased sector padding and untouched application tail. The full prefix through 0xffff (bootloader, partition table, Wi-Fi NVS and helper) and 0x410000–0x415fff identity bytes matched before restart. Private backups remain in the feed repository’s ignored device-firmware-private/rollout-20261229/device directory.
+
+The panel started enabled, joined Wi-Fi and moved from OFFLINE through CLOCK to Feed OK at 20:37:47 and 20:38:21 against the existing Worker. Both responses reported five stops, 23 arrivals and 17 realtime. No faults were observed. Roger approved Geist in the earlier temporary preview. Live layout selection and physical rotation remain for Roger to test.
+
 ## Display orientation — 29 December 2026
 
-Local hub75-live build from 605e875 plus orientation changes. No flash or hardware validation. The final driver walks the existing framebuffer and reverses the output coordinates on both axes at 180°. No second frame or changes to logical layouts, browser artwork, DMA brightness or timing. This covers every live frame, including startup, provisioning, errors, brightness and Layout Lab previews. Standalone offline diagnostic binaries retain their default orientation and do not load account configuration.
+Earlier local validation used 605e875 plus orientation changes before flashing. The final driver walks the existing framebuffer and reverses the output coordinates on both axes at 180°. No second frame or changes to logical layouts, browser artwork, DMA brightness or timing. This covers every live frame, including startup, provisioning, errors, brightness and Layout Lab previews. Standalone offline diagnostic binaries retain their default orientation and do not load account configuration.
 
 Before display initialization, the live application reads the existing transit-light/config Preferences record synchronously, independently of Wi-Fi, clock and credentials. Only the boot parser uses temporary heap space for JSON to protect the smaller setup stack. Missing orientation means 0°. Invalid incoming settings leave the current record intact. The control task compares canonical records, so an old record without orientation matches an otherwise identical 0° response. The existing revision guard, write/readback verification and retry policy apply. The renderer takes layout and orientation together under the same lock each frame.
 
@@ -12,7 +22,7 @@ A separate host replay compiled the dc7821f parsers against synthetic control JS
 
 ### Physical validation after approval
 
-1. Once authorized, follow the existing backup and app-only flash preflight, preserving identity and NVS. Check normal startup, live arrivals and brightness against the existing Worker before enabling the new account controls.
+1. Confirm normal appearance and brightness with the existing settings. Startup and live feed retrieval passed during rollout.
 2. After approved Worker deployment, save 180° and turn the enclosure upside down. Confirm the next control refresh takes effect without reboot. Check all five layouts, scheduled X, dashes and asymmetric text. Confirm the account reloads 180°.
 3. Preview brightness and let it expire. Send asymmetric Layout Lab artwork, check the unchanged browser design against the upright physical result, then stop or let it expire.
 4. Cold boot with Wi-Fi absent. Verify the first visible frame, connection errors and provisioning screen stay upright. Restore connectivity, check live data, save 0°, turn the enclosure back and repeat the power cycle. Actual NVS writes and persistence require this hardware check.
