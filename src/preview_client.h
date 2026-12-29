@@ -8,11 +8,16 @@
 // Cached brightness policy and RAM-only preview; renderer remains sole output owner.
 class PreviewClient {
 public:
+  void restore();
   bool begin();
   void available(bool value) { available_.store(value); }
   void clockReady(bool value) { clockReady_.store(value); }
   uint8_t brightness(uint64_t now, uint8_t baseline, bool recovery = false);
-  transit::DisplayLayout layout();
+  struct DisplaySettings {
+    transit::DisplayLayout layout;
+    uint8_t orientation;
+  };
+  DisplaySettings displaySettings();
   void presented(uint64_t now);
 
 private:

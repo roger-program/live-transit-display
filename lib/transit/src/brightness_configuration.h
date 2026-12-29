@@ -14,6 +14,7 @@ struct BrightnessChange {
 struct BrightnessSettings {
   uint64_t revision = 0;
   uint8_t maximumRaw = 36;
+  uint8_t orientation = 0;
   DisplayLayout layout = DisplayLayout::Standard;
   bool configured = false, automatic = false;
   uint8_t level = 0;
@@ -21,6 +22,7 @@ struct BrightnessSettings {
   uint8_t count = 0;
 };
 bool parseBrightnessSettings(std::string_view json, BrightnessSettings &out);
+bool restoreBrightnessSettings(std::string_view json, BrightnessSettings &out);
 std::string brightnessRecord(const BrightnessSettings &settings);
 int madridMinuteAt(int64_t utcSeconds);
 uint8_t brightnessRaw(uint8_t level, uint8_t maximum);

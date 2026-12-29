@@ -15,6 +15,15 @@ uint64_t utcMs() {
 }
 uint64_t nowMs() { return static_cast<uint64_t>(esp_timer_get_time() / 1000); }
 } // namespace
+void PreviewClient::restore() {
+  // Read before network setup, even when provisioning or credentials are unavailable.
+  Preferences storage;
+  if (!storage.begin("transit-light", true))
+    return;
+  const String record = storage.getString("config", "");
+  settingsReady_ = transit::restoreBrightnessSettings(
+      std::string_view(record.c_str(), record.length()), settings_);
+}
 bool PreviewClient::begin() {
   mutex_ = xSemaphoreCreateMutex();
   return mutex_ && xTaskCreate(run, "preview", 16384, this, 1, nullptr) == pdPASS;
@@ -41,13 +50,13 @@ uint8_t PreviewClient::brightness(uint64_t now, uint8_t baseline, bool recovery)
   xSemaphoreGive(mutex_);
   return applying_.raw;
 }
-transit::DisplayLayout PreviewClient::layout() {
-  if (!mutex_)
-    return transit::DisplayLayout::Standard;
-  xSemaphoreTake(mutex_, portMAX_DELAY);
-  const auto layout = settings_.layout;
-  xSemaphoreGive(mutex_);
-  return layout;
+PreviewClient::DisplaySettings PreviewClient::displaySettings() {
+  if (mutex_)
+    xSemaphoreTake(mutex_, portMAX_DELAY);
+  const DisplaySettings current{settings_.layout, settings_.orientation};
+  if (mutex_)
+    xSemaphoreGive(mutex_);
+  return current;
 }
 void PreviewClient::presented(uint64_t now) {
   if (!mutex_ || !applying_.valid)
@@ -73,19 +82,7 @@ void PreviewClient::task() {
   }
   Preferences storage;
   const bool storageReady = storage.begin("transit-light", false);
-  std::string savedRecord;
-  if (storageReady) {
-    const String record = storage.getString("config", "");
-    transit::BrightnessSettings cached;
-    if (transit::parseBrightnessSettings(std::string_view(record.c_str(), record.length()),
-                                         cached)) {
-      savedRecord = transit::brightnessRecord(cached);
-      xSemaphoreTake(mutex_, portMAX_DELAY);
-      settings_ = cached;
-      settingsReady_ = true;
-      xSemaphoreGive(mutex_);
-    }
-  }
+  std::string savedRecord = settingsReady_ ? transit::brightnessRecord(settings_) : "";
   uint64_t configurationRetryAt = 0, configurationAckAt = 0, sentConfiguration = UINT64_MAX;
   uint8_t sentMaximum = 0;
   char boot[33];

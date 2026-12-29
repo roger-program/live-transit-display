@@ -23,10 +23,8 @@ void PrototypeDisplay::present(const transit::Framebuffer &frame, uint8_t bright
     panel_->setBrightness8(brightness);
     brightness_ = brightness;
   }
-  for (int y = 0; y < frame.height(); ++y)
-    for (int x = 0; x < frame.width(); ++x) {
-      const auto color = frame.pixel(x, y);
-      panel_->drawPixelRGB888(x, y, color >> 16, color >> 8, color);
-    }
+  transit::outputPixels(frame, orientation_, [this](int x, int y, transit::Color color) {
+    panel_->drawPixelRGB888(x, y, color >> 16, color >> 8, color);
+  });
   panel_->flipDMABuffer();
 }

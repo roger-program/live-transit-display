@@ -1394,6 +1394,91 @@ void minimal_band_keeps_units_and_marker_aligned() {
   TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(9, 22));
 }
 
+void orientation_record_and_live_changes() {
+  // Control shape from feed 5fd877e, before the optional orientation field.
+  const std::string prefix =
+      R"({"boot":"abc","generation":1,"serverNow":10,"raw":null,"expiresAt":0,"acceptedAt":0,)"
+      R"("configurationRevision":2,"maximumRaw":36,"layout":"minimal-outline",)"
+      R"("brightness":{"mode":"manual","level":50})";
+  BrightnessSettings s;
+  PreviewCommand command;
+  TEST_ASSERT_TRUE(parsePreview(prefix + "}", "abc", command));
+  TEST_ASSERT_TRUE(parseBrightnessSettings(prefix + "}", s));
+  TEST_ASSERT_EQUAL(0, s.orientation);
+  TEST_ASSERT_TRUE(s.layout == DisplayLayout::MinimalOutline);
+  TEST_ASSERT_TRUE(restoreBrightnessSettings(prefix + "}", s));
+  TEST_ASSERT_EQUAL(0, s.orientation);
+  const auto legacy = brightnessRecord(s);
+  for (int degrees : {0, 180, 0}) {
+    const auto response = prefix + ",\"orientation\":" + std::to_string(degrees) + "}";
+    TEST_ASSERT_TRUE(parsePreview(response, "abc", command));
+    TEST_ASSERT_TRUE(parseBrightnessSettings(response, s));
+    TEST_ASSERT_EQUAL(degrees, s.orientation);
+    const auto record = brightnessRecord(s);
+    TEST_ASSERT_EQUAL(degrees == 0, legacy == record);
+    BrightnessSettings restored;
+    TEST_ASSERT_TRUE(restoreBrightnessSettings(record, restored));
+    TEST_ASSERT_EQUAL(degrees, restored.orientation);
+    TEST_ASSERT_EQUAL(18, effectiveBrightness(restored, 0, false, 4));
+    TEST_ASSERT_TRUE(record == brightnessRecord(restored));
+    for (const char *bad : {"90", "270", "-180", "180.5", "true", "null", "\"180\"", "[]"}) {
+      TEST_ASSERT_FALSE(parseBrightnessSettings(prefix + ",\"orientation\":" + bad + "}", s));
+      TEST_ASSERT_TRUE(record == brightnessRecord(s));
+    }
+  }
+}
+
+void physical_output_rotates_both_axes() {
+  for (int w : {64, 7}) {
+    const int h = w == 64 ? 32 : 3;
+    Framebuffer original(w, h), normal(w, h), rotated(w, h), twice(w, h);
+    for (int y = 0; y < h; ++y)
+      for (int x = 0; x < w; ++x)
+        original.pixel(x, y, 1 + x + w * y);
+    const auto output = [](const Framebuffer &input, int degrees, Framebuffer &dest) {
+      outputPixels(input, degrees, [&](int x, int y, Color c) { dest.pixel(x, y, c); });
+    };
+    output(original, 0, normal);
+    output(original, 180, rotated);
+    output(rotated, 180, twice);
+    TEST_ASSERT_EQUAL(1, rotated.pixel(w - 1, h - 1));
+    TEST_ASSERT_EQUAL(w, rotated.pixel(0, h - 1));
+    TEST_ASSERT_EQUAL(w * (h - 1) + 1, rotated.pixel(w - 1, 0));
+    TEST_ASSERT_EQUAL(w * h, rotated.pixel(0, 0));
+    for (int y = 0; y < h; ++y)
+      for (int x = 0; x < w; ++x) {
+        const Color expected = 1 + x + w * y;
+        TEST_ASSERT_EQUAL(expected, original.pixel(x, y));
+        TEST_ASSERT_EQUAL(expected, normal.pixel(x, y));
+        TEST_ASSERT_EQUAL(expected, rotated.pixel(w - 1 - x, h - 1 - y));
+        TEST_ASSERT_EQUAL(expected, twice.pixel(x, y));
+      }
+  }
+}
+
+void physical_output_preserves_all_layouts() {
+  const auto snapshot = sample();
+  const auto now = snapshot.feed.generatedAt;
+  const auto view = viewAt(snapshot, now, 1000, true);
+  for (auto layout : {DisplayLayout::Standard, DisplayLayout::TwoArrivals, DisplayLayout::Minimal,
+                      DisplayLayout::MinimalOutline, DisplayLayout::MinimalBand}) {
+    ArrivalRenderer renderer;
+    renderer.setLayout(layout);
+    Framebuffer frame(64, 32);
+    renderer.render(frame, view, now, 0);
+    for (int degrees : {0, 180}) {
+      int count = 0;
+      outputPixels(frame, degrees, [&](int x, int y, Color color) {
+        ++count;
+        const int sx = degrees == 180 ? frame.width() - 1 - x : x;
+        const int sy = degrees == 180 ? frame.height() - 1 - y : y;
+        TEST_ASSERT_EQUAL_HEX32(frame.pixel(sx, sy), color);
+      });
+      TEST_ASSERT_EQUAL(frame.width() * frame.height(), count);
+    }
+  }
+}
+
 void display_layout_configuration_roundtrips() {
   const std::string names[] = {"standard", "two-arrivals", "minimal", "minimal-outline", "minimal-band"};
   const DisplayLayout layouts[] = {DisplayLayout::Standard, DisplayLayout::TwoArrivals,
@@ -1474,6 +1559,9 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(brightness_schedule_validation_and_dst_policy);
   RUN_TEST(saved_brightness_validation_mapping_and_reboot_cache);
+  RUN_TEST(orientation_record_and_live_changes);
+  RUN_TEST(physical_output_rotates_both_axes);
+  RUN_TEST(physical_output_preserves_all_layouts);
   RUN_TEST(display_layout_configuration_roundtrips);
   RUN_TEST(minimal_band_keeps_units_and_marker_aligned);
   RUN_TEST(daily_brightness_schedule_madrid_dst_and_preview_restore);

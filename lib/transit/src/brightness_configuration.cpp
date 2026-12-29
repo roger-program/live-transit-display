@@ -20,11 +20,9 @@ int weekday(int year, int month, int day) {
     --year;
   return (year + year / 4 - year / 100 + year / 400 + offsets[month - 1] + day) % 7;
 }
-} // namespace
-bool parseBrightnessSettings(std::string_view json, BrightnessSettings &out) {
+bool parseSettings(JsonDocument &doc, std::string_view json, BrightnessSettings &out) {
   if (json.size() > MaxBrightnessRecordBytes)
     return false;
-  StaticJsonDocument<6144> doc;
   if (deserializeJson(doc, json.data(), json.size()) || !doc.is<JsonObject>() ||
       !number(doc["configurationRevision"], 9007199254740991ULL) ||
       !number(doc["maximumRaw"], 64) || doc["maximumRaw"].as<unsigned>() == 0 ||
@@ -33,6 +31,12 @@ bool parseBrightnessSettings(std::string_view json, BrightnessSettings &out) {
   BrightnessSettings next;
   next.revision = doc["configurationRevision"].as<uint64_t>();
   next.maximumRaw = doc["maximumRaw"].as<uint8_t>();
+  if (doc.containsKey("orientation")) {
+    const auto value = doc["orientation"];
+    if (!number(value, 180) || (value != 0 && value != 180))
+      return false;
+    next.orientation = value.as<uint8_t>();
+  }
   if (doc.containsKey("layout")) {
     if (!doc["layout"].is<const char *>())
       return false;
@@ -96,10 +100,21 @@ bool parseBrightnessSettings(std::string_view json, BrightnessSettings &out) {
   out = next;
   return true;
 }
+} // namespace
+bool parseBrightnessSettings(std::string_view json, BrightnessSettings &out) {
+  StaticJsonDocument<6144> doc;
+  return parseSettings(doc, json, out);
+}
+bool restoreBrightnessSettings(std::string_view json, BrightnessSettings &out) {
+  // Keep the JSON workspace off the smaller Arduino setup stack at boot.
+  DynamicJsonDocument doc(6144);
+  return parseSettings(doc, json, out);
+}
 std::string brightnessRecord(const BrightnessSettings &settings) {
   StaticJsonDocument<1536> doc;
   doc["configurationRevision"] = settings.revision;
   doc["maximumRaw"] = settings.maximumRaw;
+  doc["orientation"] = settings.orientation;
   doc["layout"] = settings.layout == DisplayLayout::TwoArrivals ? "two-arrivals"
                    : settings.layout == DisplayLayout::MinimalBand ? "minimal-band"
                    : settings.layout == DisplayLayout::MinimalOutline ? "minimal-outline"

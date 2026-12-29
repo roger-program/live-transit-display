@@ -1,5 +1,22 @@
 # Device display layouts
 
+## Display orientation — 29 December 2026
+
+Local hub75-live build from 605e875 plus orientation changes. No flash or hardware validation. The final driver walks the existing framebuffer and reverses the output coordinates on both axes at 180°. No second frame or changes to logical layouts, browser artwork, DMA brightness or timing. This covers every live frame, including startup, provisioning, errors, brightness and Layout Lab previews. Standalone offline diagnostic binaries retain their default orientation and do not load account configuration.
+
+Before display initialization, the live application reads the existing transit-light/config Preferences record synchronously, independently of Wi-Fi, clock and credentials. Only the boot parser uses temporary heap space for JSON to protect the smaller setup stack. Missing orientation means 0°. Invalid incoming settings leave the current record intact. The control task compares canonical records, so an old record without orientation matches an otherwise identical 0° response. The existing revision guard, write/readback verification and retry policy apply. The renderer takes layout and orientation together under the same lock each frame.
+
+In live-transit-display, activated the repository .venv and used a temporary PLATFORMIO_CORE_DIR with copies of the installed platforms and packages because the normal cache lock was inaccessible. `pio test -e native` passed 92/92. Coverage includes legacy control and cached data, rejection of malformed values, 0→180→0, stable serialization, brightness, all five layouts, corners, identity and double rotation on asymmetric 64×32 and 7×3 frames. `pio run -e hub75-live` succeeded. RAM 59,892 bytes, flash usage 988,345 bytes, binary 988,704 bytes. SHA-256 `849c5f34ab24b1998b066bff037fe409f8730934341de310dadbf0ee66a49ecd`.
+
+A separate host replay compiled the dc7821f parsers against synthetic control JSON with orientation 180. They ignore the field for the four supported layouts and reject minimal-band. New firmware accepts the documented 5fd877e control shape without orientation. These checks used local source, with no production requests.
+
+### Physical validation after approval
+
+1. Review the Geist preview described below. Follow the existing backup and app-only flash preflight, preserving identity and NVS. Check normal startup, live arrivals and brightness against the existing Worker before enabling the new account controls.
+2. After approved Worker deployment, save 180° and turn the enclosure upside down. Confirm the next control refresh takes effect without reboot. Check all five layouts, scheduled X, dashes and asymmetric text. Confirm the account reloads 180°.
+3. Preview brightness and let it expire. Send asymmetric Layout Lab artwork, check the unchanged browser design against the upright physical result, then stop or let it expire.
+4. Cold boot with Wi-Fi absent. Verify the first visible frame, connection errors and provisioning screen stay upright. Restore connectivity, check live data, save 0°, turn the enclosure back and repeat the power cycle. Actual NVS writes and persistence require this hardware check.
+
 ## Geist Sans — standby 14 December 2026
 
 Supersedes the 13 December custom glyph generator. Local SemiBold 600 masks preserve two full-intensity columns on the 1 and identical 11-column 9s in 9 and 119. Weight and physical appearance await review. No flash or deploy.

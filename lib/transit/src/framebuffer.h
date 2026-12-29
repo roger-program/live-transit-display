@@ -18,6 +18,19 @@ private:
   int width_, height_;
   std::vector<Color> pixels_;
 };
+// Map only the physical output. Logical frames remain in design coordinates.
+template <typename WritePixel>
+void outputPixels(const Framebuffer &frame, uint8_t orientation, WritePixel write) {
+  const int width = frame.width(), height = frame.height();
+  const bool rotated = orientation == 180;
+  const int step = rotated ? -1 : 1;
+  int py = rotated ? height - 1 : 0;
+  for (int y = 0; y < height; ++y, py += step) {
+    int px = rotated ? width - 1 : 0;
+    for (int x = 0; x < width; ++x, px += step)
+      write(px, py, frame.pixel(x, y));
+  }
+}
 class DisplayDriver {
 public:
   virtual ~DisplayDriver() = default;

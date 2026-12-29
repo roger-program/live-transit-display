@@ -164,6 +164,8 @@ void setup() {
   printInfo();
   if (APP_MODE != 1)
     Serial.println("Brightness: b4, b8, b16, b32 then Enter; reset uses configured brightness");
+  if (APP_MODE == 0)
+    preview.restore();
   if (!display.begin()) {
     Serial.println("Display initialization failed");
     while (true)
@@ -239,7 +241,11 @@ void loop() {
         APP_MODE == 2 ? snapshot.feed.generatedAt + static_cast<int64_t>(tick - animationStart)
                       : utcMs();
     const auto view = transit::viewAt(snapshot, now, tick, APP_MODE == 2 || clockValid());
-    renderer.setLayout(APP_MODE == 0 ? preview.layout() : transit::DisplayLayout::Standard);
+    if (APP_MODE == 0) {
+      const auto settings = preview.displaySettings();
+      renderer.setLayout(settings.layout);
+      display.setOrientation(settings.orientation);
+    }
     renderer.render(frame, view, now, tick - animationStart);
   }
   if (APP_MODE == 0)
