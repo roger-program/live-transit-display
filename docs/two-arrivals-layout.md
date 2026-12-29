@@ -12,10 +12,16 @@ A separate host replay compiled the dc7821f parsers against synthetic control JS
 
 ### Physical validation after approval
 
-1. Review the Geist preview described below. Follow the existing backup and app-only flash preflight, preserving identity and NVS. Check normal startup, live arrivals and brightness against the existing Worker before enabling the new account controls.
+1. Once authorized, follow the existing backup and app-only flash preflight, preserving identity and NVS. Check normal startup, live arrivals and brightness against the existing Worker before enabling the new account controls.
 2. After approved Worker deployment, save 180° and turn the enclosure upside down. Confirm the next control refresh takes effect without reboot. Check all five layouts, scheduled X, dashes and asymmetric text. Confirm the account reloads 180°.
 3. Preview brightness and let it expire. Send asymmetric Layout Lab artwork, check the unchanged browser design against the upright physical result, then stop or let it expire.
 4. Cold boot with Wi-Fi absent. Verify the first visible frame, connection errors and provisioning screen stay upright. Restore connectivity, check live data, save 0°, turn the enclosure back and repeat the power cycle. Actual NVS writes and persistence require this hardware check.
+
+## Geist Sans — physical preview, 29 December 2026
+
+Roger provisionally approved the overall appearance of Minimal Band with Geist Sans SemiBold (600) on the enclosed prototype. The temporary Layout Lab preview uses native renderer frames for L2, L7, L3, H16 and T4, including a scheduled 119. No individual glyph checks were reported separately. Live rendering after a flash and physical rotation remain unverified.
+
+For repeat previews, check the panel MAC in the Mac ARP cache with `arp -an | grep -i '80:45:6b:62:61:8c'` from live-transit-feed. The address was 192.168.1.44 during this review and can change.
 
 ## Geist Sans — standby 14 December 2026
 
