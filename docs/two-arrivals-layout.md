@@ -145,3 +145,17 @@ Application-only flash completed. Saved readback SHA-256 matched the candidate a
 ## Minimal Band symmetric half insets — 30 December 2026
 
 Adjusted the countdown centers to 16 and 48 for two 32-column halves. Fixed right-aligned primes and scheduled markers now end at columns 29 and 61. Three-digit runs tighten leading digits to fit the 28-column inset area while retaining full-width units. Placeholders follow the same inset. Native tests cover the outer and central black columns for all displayed minutes. Native 94/94 and hub75-live build passed. No flash performed for this revision.
+
+
+## FGC scheduled markers hidden — 30 December 2026
+
+At Roger's request, all five layouts now omit the amber scheduled X for stops
+whose operator is FGC. The arrival provenance remains intact in the parsed
+feed and state. Other operators retain their markers, and unknown provenance
+continues to display its question mark. This presentation choice does not
+make scheduled times realtime.
+
+Native tests passed 95/95, including pixel equality for FGC scheduled versus
+realtime and marker retention for TRAM. The hub75-live build passed. Candidate
+SHA-256 `b3014ceb4826ddea79aecf2590ddb4c3887374f0e995b9d6abf07de3a485826f`.
+No device flash or production deployment was performed for this change.

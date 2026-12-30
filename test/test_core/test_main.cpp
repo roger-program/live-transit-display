@@ -989,13 +989,52 @@ void fgc_local_fixture_uses_normal_state_and_renderer() {
   TEST_ASSERT_TRUE(stale.stops[0].groups.empty());
   TEST_ASSERT_EQUAL_STRING("FGC", stale.stops[0].operatorId.c_str());
 }
+void fgc_scheduled_markers_are_hidden_in_all_layouts() {
+  for (const auto layout : {DisplayLayout::Standard, DisplayLayout::TwoArrivals,
+                            DisplayLayout::Minimal, DisplayLayout::MinimalOutline,
+                            DisplayLayout::MinimalBand}) {
+    Stop stop;
+    stop.mode = "rail";
+    stop.operatorId = "FGC";
+    stop.name = "TEST";
+    stop.nameKnown = true;
+    Group group;
+    group.line = "L7";
+    group.destination = "Barcelona";
+    group.arrivals = {{121000, Provenance::Realtime, {}, {}},
+                      {421000, Provenance::Realtime, {}, {}}};
+    stop.groups = {group};
+    View view;
+    view.stops = {stop};
+    ArrivalRenderer renderer;
+    renderer.setLayout(layout);
+    Framebuffer realtime(64, 32), scheduled(64, 32);
+    renderer.render(realtime, view, 1000, 0);
+    view.stops[0].groups[0].arrivals[0].provenance = Provenance::Scheduled;
+    view.stops[0].groups[0].arrivals[1].provenance = Provenance::Scheduled;
+    renderer.render(scheduled, view, 1000, 0);
+    for (int y = 0; y < 32; ++y)
+      for (int x = 0; x < 64; ++x)
+        TEST_ASSERT_EQUAL_HEX32(realtime.pixel(x, y), scheduled.pixel(x, y));
+
+    view.stops[0].operatorId = "TRAM";
+    view.stops[0].mode = "tram";
+    renderer.render(scheduled, view, 1000, 0);
+    unsigned amber = 0;
+    for (int y = 0; y < 32; ++y)
+      for (int x = 0; x < 64; ++x)
+        if (scheduled.pixel(x, y) == 0xffaa00)
+          ++amber;
+    TEST_ASSERT_TRUE(amber > 0);
+  }
+}
 void scheduled_markers_follow_arrivals_for_every_operator() {
   for (const int height : {32, 64}) {
     const int width = height * 2;
     for (const std::string mode : {"metro", "bus", "rail", "tram"}) {
       Stop stop;
       stop.mode = mode;
-      stop.operatorId = mode == "rail" ? "FGC" : mode == "tram" ? "TRAM" : "";
+      stop.operatorId = mode == "rail" ? "RAIL" : mode == "tram" ? "TRAM" : "";
       stop.name = "TEST";
       stop.nameKnown = true;
       Group group;
@@ -1609,6 +1648,7 @@ int main() {
   RUN_TEST(preview_thirty_second_lease_and_calibration_steps);
   RUN_TEST(preview_deadlines_supersession_and_disconnect);
   RUN_TEST(preview_parser_is_bounded_and_transactional);
+  RUN_TEST(fgc_scheduled_markers_are_hidden_in_all_layouts);
   RUN_TEST(scheduled_markers_follow_arrivals_for_every_operator);
   RUN_TEST(missing_arrivals_use_shared_placeholder);
   RUN_TEST(minimal_layouts_keep_maximum_arrivals_large_and_badge_padding_even);

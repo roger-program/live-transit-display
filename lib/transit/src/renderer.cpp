@@ -55,14 +55,17 @@ void drawScheduledX(Framebuffer &frame, int x, int y, int clipLeft, int clipRigh
 }
 // Fit each countdown together with its own provenance marker. Four blank pixels
 // between labels preserve the existing C2 space geometry for realtime arrivals.
-std::vector<ArrivalLabel> arrivalLabels(const Group &group, int64_t now, int available) {
+bool showScheduledMarker(const Stop &stop) { return stop.operatorId != "FGC"; }
+
+std::vector<ArrivalLabel> arrivalLabels(const Group &group, int64_t now, int available,
+                                       bool showMarker = true) {
   std::vector<ArrivalLabel> labels;
   int width = 0;
   for (const auto &arrival : group.arrivals) {
     const auto text = countdown(arrival, now, false);
     if (text.empty())
       continue;
-    const bool scheduled = arrival.provenance == Provenance::Scheduled;
+    const bool scheduled = showMarker && arrival.provenance == Provenance::Scheduled;
     const int itemWidth = typography::c2Width(text) + (scheduled ? 4 : 0);
     const int nextWidth = width + (labels.empty() ? 0 : 4) + itemWidth;
     if (nextWidth > available)
@@ -79,7 +82,7 @@ std::vector<ArrivalLabel> arrivalLabels(const Group &group, int64_t now, int ava
       continue;
     const std::string text =
         (arrival.provenance == Provenance::Unknown ? "?" : "") + std::string("99+'");
-    const bool scheduled = arrival.provenance == Provenance::Scheduled;
+    const bool scheduled = showMarker && arrival.provenance == Provenance::Scheduled;
     const int itemWidth = typography::c2Width(text) + (scheduled ? 4 : 0);
     return itemWidth <= available ? std::vector<ArrivalLabel>{{text, scheduled, itemWidth}}
                                   : std::vector<ArrivalLabel>{};
@@ -136,7 +139,7 @@ void drawPage(Framebuffer &frame, const View &view, const Page &page, int64_t no
                                     typography::c2Width(group.line.empty() ? "?" : group.line) + 2);
     const int slotLeft = 1 + badgeWidth + 2;
     const int available = frame.width() - 1 - slotLeft;
-    const auto labels = arrivalLabels(group, now, available);
+    const auto labels = arrivalLabels(group, now, available, showScheduledMarker(stop));
     int arrivalsWidth = 0;
     for (const auto &label : labels)
       arrivalsWidth += label.width + (arrivalsWidth ? 4 : 0);
@@ -264,7 +267,8 @@ void drawTwoArrivalPage(Framebuffer &frame, const View &view, const Page &page, 
     for (const auto &arrival : group->arrivals) {
       const auto value = countdown(arrival, now, false);
       if (!value.empty()) {
-        times.push_back({value, arrival.provenance == Provenance::Scheduled});
+        times.push_back(
+            {value, showScheduledMarker(stop) && arrival.provenance == Provenance::Scheduled});
         if (times.size() == 2)
           break;
       }
@@ -417,7 +421,7 @@ void drawBandPage(Framebuffer &frame, const View &view, const Page &page, int64_
       if (value.empty())
         continue;
       drawBandTime(frame, value, offset + 16 + 32 * slot,
-                   arrival.provenance == Provenance::Scheduled);
+                   showScheduledMarker(stop) && arrival.provenance == Provenance::Scheduled);
       if (++slot == 2)
         break;
     }
@@ -463,7 +467,8 @@ void drawMinimalPage(Framebuffer &frame, const View &view, const Page &page, int
     for (const auto &arrival : group->arrivals) {
       const auto value = countdown(arrival, now, false);
       if (!value.empty()) {
-        times.push_back({value, arrival.provenance == Provenance::Scheduled});
+        times.push_back(
+            {value, showScheduledMarker(stop) && arrival.provenance == Provenance::Scheduled});
         if (times.size() == 2)
           break;
       }
