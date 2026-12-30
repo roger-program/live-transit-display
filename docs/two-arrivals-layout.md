@@ -137,3 +137,7 @@ Native regression tests and the hub75-live build were run locally. No flash or h
 Implemented the approved option 2 locally. One- and two-digit values use natural Geist ink widths placed backwards from a fixed prime position. Scheduled X follows that position. Placeholders shift six columns right. Three-digit values retain the existing centered compression. The 119′ 119′ simulation fits with a narrow gap.
 
 Native tests passed 94/94 and hub75-live compiled. Candidate SHA-256 `3b437dff267ab3e91362095c92ef83ff509e9e52ebd049d4651671f543e153d1`, 988,992 bytes. The guarded serial preflight stopped at identification with an operation-not-permitted error. No flash write was attempted. Run the guarded rollout from the Mac terminal and review the physical display after a successful readback and boot check.
+
+### Flash and boot verification
+
+Application-only flash completed. Saved readback SHA-256 matched the candidate above, and protected boot, partition, Wi-Fi helper and device authentication regions were unchanged. User-provided boot log on 30 December at 20:27–20:28 Madrid shows panel enabled, Wi-Fi connected, two successful feeds and no faults. Visual spacing on the physical panel remains to be confirmed.
