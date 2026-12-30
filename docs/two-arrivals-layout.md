@@ -8,7 +8,9 @@ Roger ran the guarded flasher in Mac Terminal because sandbox serial access was 
 
 At 20:37:26 Madrid the complete 4 MiB readback matched the candidate, erased sector padding and untouched application tail. The full prefix through 0xffff (bootloader, partition table, Wi-Fi NVS and helper) and 0x410000–0x415fff identity bytes matched before restart. Private backups remain in the feed repository’s ignored device-firmware-private/rollout-20261229/device directory.
 
-The panel started enabled, joined Wi-Fi and moved from OFFLINE through CLOCK to Feed OK at 20:37:47 and 20:38:21 against the existing Worker. Both responses reported five stops, 23 arrivals and 17 realtime. No faults were observed. Roger approved Geist in the earlier temporary preview. Live layout selection and physical rotation remain for Roger to test.
+The panel started enabled, joined Wi-Fi and moved from OFFLINE through CLOCK to Feed OK at 20:37:47 and 20:38:21 against the existing Worker. Both responses reported five stops, 23 arrivals and 17 realtime. No faults were observed. Roger approved Geist in the earlier temporary preview.
+
+**30 December 2026 — physical validation.** Roger confirmed that live Minimal Band and 180° rotation both work on Device A. Account reload, power cycling and switching back to 0° were not reported separately.
 
 ## Display orientation — 29 December 2026
 
