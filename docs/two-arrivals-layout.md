@@ -131,3 +131,9 @@ validation statement.
 The approved small arrow is cut out of the route-colour header. Optional Feed v1 group direction values are left, right, up and down. Missing or unknown values leave the band unchanged. The countdown and other layouts remain unchanged. Long labels can suppress the cutout if there is insufficient header space. Direction mapping is owned by the backend and is incomplete for unrecognized destinations.
 
 Native regression tests and the hub75-live build were run locally. No flash or hardware validation has been performed for this change.
+
+## Minimal Band fixed right alignment — 30 December 2026
+
+Implemented the approved option 2 locally. One- and two-digit values use natural Geist ink widths placed backwards from a fixed prime position. Scheduled X follows that position. Placeholders shift six columns right. Three-digit values retain the existing centered compression. The 119′ 119′ simulation fits with a narrow gap.
+
+Native tests passed 94/94 and hub75-live compiled. Candidate SHA-256 `3b437dff267ab3e91362095c92ef83ff509e9e52ebd049d4651671f543e153d1`, 988,992 bytes. The guarded serial preflight stopped at identification with an operation-not-permitted error. No flash write was attempted. Run the guarded rollout from the Mac terminal and review the physical display after a successful readback and boot check.

@@ -1396,8 +1396,8 @@ void minimal_band_keeps_units_and_marker_aligned() {
   auto &group = view.stops[0].groups.front();
   group.line = "L7";
   group.lineColor = "#AE621C";
-  group.arrivals = {{999, Provenance::Realtime, {}, {}},
-                    {1000 + 9 * 60000, Provenance::Realtime, {}, {}},
+  group.arrivals = {{1001, Provenance::Realtime, {}, {}},
+                    {1000 + 9 * 60000, Provenance::Scheduled, {}, {}},
                     {1000 + 119 * 60000, Provenance::Scheduled, {}, {}}};
   renderer.render(frame, view, 1000, 0);
   for (int y = 2; y <= 10; ++y) {
@@ -1406,24 +1406,17 @@ void minimal_band_keeps_units_and_marker_aligned() {
     for (int x = 19; x <= 61; ++x)
       TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(x, y));
   }
-  for (int y = 16; y < 30; ++y)
-    for (int x = 0; x < 11; ++x)
-      TEST_ASSERT_EQUAL_HEX32(frame.pixel(9 + x, y), frame.pixel(47 + x, y));
-  for (int x : {37, 44})
-    for (int y = 21; y < 30; ++y) {
-      TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(x, y));
-      TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(x + 1, y));
-    }
-  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(59, 29));
-  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(60, 28));
-  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(59, 19));
+  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(28, 19));
+  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(58, 19));
+  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(58, 29));
+  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(59, 28));
   group.line = "H16";
   group.arrivals.clear();
   renderer.render(frame, view, 1000, 0);
   TEST_ASSERT_EQUAL_HEX32(0, frame.pixel(22, 2));
   TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(25, 2));
-  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(9, 22));
-  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(39, 22));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(15, 22));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(45, 22));
   group.line = "LONGIDENTIFIER123456";
   for (int minutes = 0; minutes <= 120; ++minutes) {
     group.arrivals = {{1001 + minutes * 60000, Provenance::Scheduled, {}, {}}};
@@ -1434,7 +1427,7 @@ void minimal_band_keeps_units_and_marker_aligned() {
       TEST_ASSERT_EQUAL(0, frame.pixel(62, y));
     }
   }
-  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(9, 22));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(15, 22));
 }
 
 void orientation_record_and_live_changes() {

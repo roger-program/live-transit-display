@@ -363,7 +363,7 @@ void drawBandTime(Framebuffer &frame, std::string_view value, int center, bool s
   int mark = center + 10;
   if (value == CountdownPlaceholder) {
     for (int dx : {-8, 1})
-      frame.rect(center + dx, 22, 7, 2, Grey);
+      frame.rect(center + dx + 6, 22, 7, 2, Grey);
   } else {
     // Preserve the unknown provenance prefix without squeezing the digits.
     if (value.front() == '?') {
@@ -389,13 +389,14 @@ void drawBandTime(Framebuffer &frame, std::string_view value, int center, bool s
         mark += widths[i] + 1;
       }
     } else {
-      mark = center - (12 * static_cast<int>(value.size()) + 4) / 2;
-      for (char digit : value) {
-        const auto g = band::numbers[digit - '0'];
-        drawMask(frame, g, mark + (12 - g.width) / 2, 16, g.width, 14, White);
-        mark += 12;
+      mark = center + 11;
+      int x = mark - 1;
+      for (int i = static_cast<int>(value.size()) - 1; i >= 0; --i) {
+        const auto g = band::numbers[value[i] - '0'];
+        x -= g.width;
+        drawMask(frame, g, x, 16, g.width, 14, White);
+        --x;
       }
-      ++mark;
     }
     frame.rect(mark + 1, 16, 2, 2, White);
     frame.rect(mark, 18, 2, 2, White);
