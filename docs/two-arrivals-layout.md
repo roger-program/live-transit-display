@@ -125,3 +125,9 @@ previously reported Worker version `1bfa7540-6b95-4c8a-9980-15228178c27a` and
 flash refer to the earlier Big-layout iteration, not the completed 13 December
 rollout. The rollout record above supersedes the earlier pending physical
 validation statement.
+
+## Minimal Band direction cutouts · 30 December 2026
+
+The approved small arrow is cut out of the route-colour header. Optional Feed v1 group direction values are left, right, up and down. Missing or unknown values leave the band unchanged. The countdown and other layouts remain unchanged. Long labels can suppress the cutout if there is insufficient header space. Direction mapping is owned by the backend and is incomplete for unrecognized destinations.
+
+Native regression tests and the hub75-live build were run locally. No flash or hardware validation has been performed for this change.

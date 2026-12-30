@@ -311,7 +311,24 @@ void drawMask(Framebuffer &frame, Glyph glyph, int x, int y, int width, int heig
     }
 }
 
-void drawBandHeader(Framebuffer &frame, std::string_view line, int offset, Color color) {
+void drawBandArrow(Framebuffer &frame, int offset, DisplayDirection direction) {
+  // A 7×5 cutout in the route-colour band. Vertical arrows use the rotated mask.
+  for (int y = 0; y < 5; ++y) {
+    for (int x = 0; x < 7; ++x) {
+      const int distance = std::abs(y - 2);
+      if (y != 2 && !(x >= 4 && x == 6 - distance)) continue;
+      int dx = x, dy = y;
+      if (direction == DisplayDirection::Left) dx = 6 - x;
+      if (direction == DisplayDirection::Down) { dx = 4 - y; dy = x; }
+      if (direction == DisplayDirection::Up) { dx = y; dy = 6 - x; }
+      const bool vertical = direction == DisplayDirection::Up || direction == DisplayDirection::Down;
+      frame.pixel(offset + (vertical ? 54 : 53) + dx, (vertical ? 3 : 4) + dy, 0);
+    }
+  }
+}
+
+void drawBandHeader(Framebuffer &frame, std::string_view line, int offset, Color color,
+                    DisplayDirection direction) {
   if (line.empty())
     line = "?";
   // Keep eight pixels for the band and three clear columns after the label.
@@ -338,6 +355,8 @@ void drawBandHeader(Framebuffer &frame, std::string_view line, int offset, Color
     x += width(c) + 1;
   }
   frame.rect(x + 2, 2, offset + 62 - (x + 2), 9, color);
+  if (direction != DisplayDirection::None && x + 2 <= offset + 50)
+    drawBandArrow(frame, offset, direction);
 }
 
 void drawBandTime(Framebuffer &frame, std::string_view value, int center, bool scheduled) {
@@ -390,7 +409,7 @@ void drawBandPage(Framebuffer &frame, const View &view, const Page &page, int64_
   int slot = 0;
   if (page.groupCount) {
     const auto &group = stop.groups[page.groupStart];
-    drawBandHeader(frame, group.line, offset, lineColor(group.lineColor, stop.mode));
+    drawBandHeader(frame, group.line, offset, lineColor(group.lineColor, stop.mode), group.direction);
     for (const auto &arrival : group.arrivals) {
       const auto value = countdown(arrival, now, false);
       if (value.empty())

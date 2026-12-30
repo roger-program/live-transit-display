@@ -1343,6 +1343,49 @@ void saved_brightness_validation_mapping_and_reboot_cache() {
                                        "\"brightness\":{\"mode\":\"manual\",\"level\":101}}",
                                        settings));
 }
+void optional_display_direction_parses() {
+  Feed feed;
+  const auto json = edited([](JsonDocument &doc) {
+    doc["stops"][0]["groups"][0]["direction"] = "left";
+    doc["stops"][0]["groups"][1]["direction"] = "future";
+  });
+  TEST_ASSERT_TRUE(parseFeed(json, feed) == ParseResult::Ok);
+  TEST_ASSERT_TRUE(feed.stops[0].groups[0].direction == DisplayDirection::Left);
+  TEST_ASSERT_TRUE(feed.stops[0].groups[1].direction == DisplayDirection::None);
+}
+void minimal_band_direction_cutouts() {
+  ArrivalRenderer renderer;
+  Framebuffer frame(64, 32);
+  View view;
+  view.stops.resize(1);
+  view.stops[0].groups.resize(1);
+  auto &group = view.stops[0].groups.front();
+  group.line = "H4";
+  group.lineColor = "#00A6D6";
+  group.arrivals = {{601000, Provenance::Realtime, {}, {}},
+                    {961000, Provenance::Scheduled, {}, {}}};
+  renderer.setLayout(DisplayLayout::MinimalBand);
+  renderer.render(frame, view, 1000, 0);
+  const auto baseline = frame;
+  group.direction = DisplayDirection::Left;
+  renderer.render(frame, view, 1000, 0);
+  TEST_ASSERT_EQUAL_HEX32(0, frame.pixel(53, 6));
+  for (int y = 16; y < 32; ++y)
+    for (int x = 0; x < 64; ++x)
+      TEST_ASSERT_EQUAL_HEX32(baseline.pixel(x, y), frame.pixel(x, y));
+  for (auto layout : {DisplayLayout::Standard, DisplayLayout::TwoArrivals,
+                      DisplayLayout::Minimal, DisplayLayout::MinimalOutline}) {
+    renderer.setLayout(layout);
+    group.direction = DisplayDirection::None;
+    renderer.render(frame, view, 1000, 0);
+    const auto without = frame;
+    group.direction = DisplayDirection::Down;
+    renderer.render(frame, view, 1000, 0);
+    for (int y = 0; y < 32; ++y)
+      for (int x = 0; x < 64; ++x)
+        TEST_ASSERT_EQUAL_HEX32(without.pixel(x, y), frame.pixel(x, y));
+  }
+}
 void minimal_band_keeps_units_and_marker_aligned() {
   ArrivalRenderer renderer;
   renderer.setLayout(DisplayLayout::MinimalBand);
@@ -1563,6 +1606,8 @@ int main() {
   RUN_TEST(physical_output_rotates_both_axes);
   RUN_TEST(physical_output_preserves_all_layouts);
   RUN_TEST(display_layout_configuration_roundtrips);
+  RUN_TEST(optional_display_direction_parses);
+  RUN_TEST(minimal_band_direction_cutouts);
   RUN_TEST(minimal_band_keeps_units_and_marker_aligned);
   RUN_TEST(daily_brightness_schedule_madrid_dst_and_preview_restore);
   RUN_TEST(preview_thirty_second_lease_and_calibration_steps);

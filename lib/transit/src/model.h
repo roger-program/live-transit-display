@@ -13,12 +13,14 @@ struct Arrival {
   std::string identifierKind;
   std::string identifier;
 };
+enum class DisplayDirection { None, Left, Right, Up, Down };
 struct Group {
   std::string line;
   std::string destination;
   std::string lineColor;
   std::string lineTextColor;
   std::vector<Arrival> arrivals;
+  DisplayDirection direction = DisplayDirection::None;
 };
 struct Stop {
   std::string mode;

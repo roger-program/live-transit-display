@@ -124,6 +124,15 @@ ParseResult parseFeed(std::string_view json, Feed &output) {
       if (!entry.is<JsonObjectConst>() || !text(entry["line"], group.line) ||
           !text(entry["destination"], group.destination) || !entry["arrivals"].is<JsonArrayConst>())
         return ParseResult::Invalid;
+      if (entry.as<JsonObjectConst>().containsKey("direction")) {
+        if (!text(entry["direction"], label))
+          return ParseResult::Invalid;
+        if (label == "left") group.direction = DisplayDirection::Left;
+        else if (label == "right") group.direction = DisplayDirection::Right;
+        else if (label == "up") group.direction = DisplayDirection::Up;
+        else if (label == "down") group.direction = DisplayDirection::Down;
+        // Unknown future values are ignored.
+      }
       if (entry.as<JsonObjectConst>().containsKey("lineColor") &&
           (!text(entry["lineColor"], group.lineColor) || !color(group.lineColor)))
         return ParseResult::Invalid;
