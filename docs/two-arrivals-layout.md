@@ -141,3 +141,7 @@ Native tests passed 94/94 and hub75-live compiled. Candidate SHA-256 `3b437dff26
 ### Flash and boot verification
 
 Application-only flash completed. Saved readback SHA-256 matched the candidate above, and protected boot, partition, Wi-Fi helper and device authentication regions were unchanged. User-provided boot log on 30 December at 20:27–20:28 Madrid shows panel enabled, Wi-Fi connected, two successful feeds and no faults. Visual spacing on the physical panel remains to be confirmed.
+
+## Minimal Band symmetric half insets — 30 December 2026
+
+Adjusted the countdown centers to 16 and 48 for two 32-column halves. Fixed right-aligned primes and scheduled markers now end at columns 29 and 61. Three-digit runs tighten leading digits to fit the 28-column inset area while retaining full-width units. Placeholders follow the same inset. Native tests cover the outer and central black columns for all displayed minutes. Native 94/94 and hub75-live build passed. No flash performed for this revision.

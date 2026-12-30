@@ -372,14 +372,15 @@ void drawBandTime(Framebuffer &frame, std::string_view value, int center, bool s
     }
     value.remove_suffix(1); // minute prime
     if (value.size() == 3) {
-      // Only 100..119. Tighten the leading digits first, never the units.
+      // Fit 100..119 within the 28-column inset area of each half.
+      // Tighten the leading digits first, never the units.
       int widths[3], total = 0;
       for (int i = 0; i < 3; ++i) {
         widths[i] = band::numbers[value[i] - '0'].width;
         total += widths[i];
       }
-      for (int i = 0; i < 2 && total > 24; ++i) {
-        const int trim = std::min(total - 24, widths[i] - 5);
+      for (int i = 0; i < 2 && total > 22; ++i) {
+        const int trim = std::min(total - 22, widths[i] - 5);
         widths[i] -= trim;
         total -= trim;
       }
@@ -415,14 +416,14 @@ void drawBandPage(Framebuffer &frame, const View &view, const Page &page, int64_
       const auto value = countdown(arrival, now, false);
       if (value.empty())
         continue;
-      drawBandTime(frame, value, offset + 17 + 30 * slot,
+      drawBandTime(frame, value, offset + 16 + 32 * slot,
                    arrival.provenance == Provenance::Scheduled);
       if (++slot == 2)
         break;
     }
   }
   for (; slot < 2; ++slot)
-    drawBandTime(frame, CountdownPlaceholder, offset + 17 + 30 * slot, false);
+    drawBandTime(frame, CountdownPlaceholder, offset + 16 + 32 * slot, false);
 }
 
 void drawMinimalPage(Framebuffer &frame, const View &view, const Page &page, int64_t now,

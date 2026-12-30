@@ -1406,28 +1406,31 @@ void minimal_band_keeps_units_and_marker_aligned() {
     for (int x = 19; x <= 61; ++x)
       TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(x, y));
   }
-  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(28, 19));
-  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(58, 19));
-  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(58, 29));
-  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(59, 28));
+  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(27, 19));
+  TEST_ASSERT_EQUAL_HEX32(0xe8eee8, frame.pixel(59, 19));
+  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(59, 29));
+  TEST_ASSERT_EQUAL_HEX32(0xffaa00, frame.pixel(60, 28));
   group.line = "H16";
   group.arrivals.clear();
   renderer.render(frame, view, 1000, 0);
   TEST_ASSERT_EQUAL_HEX32(0, frame.pixel(22, 2));
   TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(25, 2));
-  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(15, 22));
-  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(45, 22));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(14, 22));
+  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(46, 22));
   group.line = "LONGIDENTIFIER123456";
   for (int minutes = 0; minutes <= 120; ++minutes) {
-    group.arrivals = {{1001 + minutes * 60000, Provenance::Scheduled, {}, {}}};
+    group.arrivals = {{1001 + minutes * 60000, Provenance::Scheduled, {}, {}},
+                      {1001 + minutes * 60000, Provenance::Scheduled, {}, {}}};
     renderer.render(frame, view, 1000, 0);
     TEST_ASSERT_EQUAL_HEX32(0xae621c, frame.pixel(54, 10));
     for (int y = 0; y < 32; ++y) {
       TEST_ASSERT_EQUAL(0, frame.pixel(1, y));
       TEST_ASSERT_EQUAL(0, frame.pixel(62, y));
     }
+    for (int y = 16; y < 32; ++y)
+      for (int x : {0, 1, 30, 31, 32, 33, 62, 63})
+        TEST_ASSERT_EQUAL(0, frame.pixel(x, y));
   }
-  TEST_ASSERT_EQUAL_HEX32(0x777777, frame.pixel(15, 22));
 }
 
 void orientation_record_and_live_changes() {
