@@ -10,7 +10,7 @@ At 20:37:26 Madrid the complete 4 MiB readback matched the candidate, erased sec
 
 The panel started enabled, joined Wi-Fi and moved from OFFLINE through CLOCK to Feed OK at 20:37:47 and 20:38:21 against the existing Worker. Both responses reported five stops, 23 arrivals and 17 realtime. No faults were observed. Roger approved Geist in the earlier temporary preview.
 
-**30 December 2026 — physical validation.** Roger confirmed that live Minimal Band and 180° rotation both work on Device A. Account reload, power cycling and switching back to 0° were not reported separately.
+**30 December 2026 — physical validation.** Roger confirmed that live Minimal Band and 180° rotation both work on Device A. He also verified that the panel retained 180° rotation after reboot. Account reload and switching back to 0° were not reported separately.
 
 ## Display orientation — 29 December 2026
 
